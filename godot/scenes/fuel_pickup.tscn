@@ -7,37 +7,35 @@
 radius = 1.0
 
 [sub_resource type="StandardMaterial3D" id="drum_mat"]
-albedo_color = Color(0.16, 0.66, 0.32, 1)
-metallic = 0.35
+albedo_color = Color(0.32, 0.86, 0.53, 1)
+metallic = 0.025
 roughness = 0.4
 emission_enabled = true
 emission = Color(0.08, 0.6, 0.22, 1)
-emission_energy_multiplier = 1.1
+emission_energy_multiplier = 0.28
 
 [sub_resource type="StandardMaterial3D" id="hoop_mat"]
-albedo_color = Color(0.1, 0.14, 0.16, 1)
-metallic = 0.7
+albedo_color = Color(0.96, 0.85, 0.64, 1)
+metallic = 0.025
 roughness = 0.35
 
 [sub_resource type="StandardMaterial3D" id="cap_mat"]
 albedo_color = Color(0.8, 1, 0.85, 1)
 emission_enabled = true
 emission = Color(0.55, 1, 0.65, 1)
-emission_energy_multiplier = 2.4
+emission_energy_multiplier = 0.28
 
-[sub_resource type="CylinderMesh" id="drum_mesh"]
-top_radius = 0.4
-bottom_radius = 0.4
-height = 0.92
-radial_segments = 20
-rings = 1
+[sub_resource type="CapsuleMesh" id="drum_mesh"]
+radius = 0.45
+height = 1.16
+radial_segments = 24
+rings = 6
 
-[sub_resource type="CylinderMesh" id="hoop_mesh"]
-top_radius = 0.44
-bottom_radius = 0.44
-height = 0.09
-radial_segments = 20
-rings = 1
+[sub_resource type="TorusMesh" id="hoop_mesh"]
+inner_radius = 0.31
+outer_radius = 0.46
+rings = 24
+ring_segments = 10
 
 [sub_resource type="CylinderMesh" id="cap_mesh"]
 top_radius = 0.13

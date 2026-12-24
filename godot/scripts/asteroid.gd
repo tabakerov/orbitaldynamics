@@ -135,7 +135,7 @@ static var _rock_meshes: Dictionary = {}
 static var _rock_material: StandardMaterial3D
 
 
-## Irregular faceted rock number `variant`, fitted inside a sphere of
+## Irregular clay rock number `variant`, fitted inside a sphere of
 ## `radius`. Static and public: EffectWarmup draws one at boot.
 static func get_rock_mesh(variant: int, radius: float = 0.9) -> ArrayMesh:
 	var key := "%d:%.3f" % [variant, radius]
@@ -144,9 +144,8 @@ static func get_rock_mesh(variant: int, radius: float = 0.9) -> ArrayMesh:
 	return _rock_meshes[key]
 
 
-## A twice-subdivided octahedron pushed out to a lumpy sphere: every vertex
-## gets its own height, every face its own normal and its own shade, which is
-## what makes the rock read as chipped stone rather than a smooth blob.
+## Keep the uneven silhouette, but blend face and radial normals so that
+## each dent catches light like a soft edge.
 static func _build_rock_mesh(variant: int, radius: float) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7919 + variant * 104729
@@ -212,10 +211,10 @@ static func _build_rock_mesh(variant: int, radius: float) -> ArrayMesh:
 			var swap := points[1]
 			points[1] = points[2]
 			points[2] = swap
-		var shade := rng.randf_range(0.72, 1.08)
+		var shade := rng.randf_range(0.94, 1.0)
 		for point in points:
 			vertices.append(point)
-			normals.append(normal)
+			normals.append(normal.lerp(point.normalized(), 0.77).normalized())
 			colors.append(Color(shade, shade, shade))
 
 	var arrays := []
@@ -232,11 +231,11 @@ static func _build_rock_mesh(variant: int, radius: float) -> ArrayMesh:
 static func _get_rock_material() -> StandardMaterial3D:
 	if not _rock_material:
 		_rock_material = StandardMaterial3D.new()
-		# Warm stone, so a hazard does not blend into the cold blue-grey
-		# debris of the backdrop.
-		_rock_material.albedo_color = Color(0.56, 0.44, 0.33)
+		# Warm stone, so a hazard does not blend into the muted stars
+		# of the backdrop.
+		_rock_material.albedo_color = Color("b56d52")
 		_rock_material.vertex_color_use_as_albedo = true
-		_rock_material.roughness = 0.95
+		_rock_material.roughness = 0.61
 		_rock_material.metallic = 0.05
 		# Drawn two-sided: a rock that vanished over a winding mistake would
 		# still kill the ship.

@@ -3,27 +3,26 @@
 [ext_resource type="Script" uid="uid://bb6217n3l3s2d" path="res://scripts/engine.gd" id="1"]
 
 [sub_resource type="StandardMaterial3D" id="casing_mat"]
-albedo_color = Color(0.26, 0.34, 0.4, 1)
-metallic = 0.65
+albedo_color = Color(0.98, 0.79, 0.54, 1)
+metallic = 0.02
 roughness = 0.36
 
 [sub_resource type="StandardMaterial3D" id="nozzle_mat"]
-albedo_color = Color(0.055, 0.085, 0.11, 1)
-metallic = 0.7
+albedo_color = Color(0.27, 0.21, 0.33, 1)
+metallic = 0.04
 roughness = 0.4
 
 [sub_resource type="StandardMaterial3D" id="rim_mat"]
-albedo_color = Color(0.45, 0.8, 0.84, 1)
+albedo_color = Color(1.0, 0.39, 0.2, 1)
 emission_enabled = true
-emission = Color(0.22, 0.65, 0.75, 1)
+emission = Color(1.0, 0.28, 0.1, 1)
 emission_energy_multiplier = 0.7
 
-[sub_resource type="CylinderMesh" id="body_mesh"]
-top_radius = 0.36
-bottom_radius = 0.27
-height = 1.5
-radial_segments = 12
-rings = 1
+[sub_resource type="CapsuleMesh" id="body_mesh"]
+radius = 0.46
+height = 1.95
+radial_segments = 24
+rings = 6
 
 [sub_resource type="CylinderMesh" id="nozzle_mesh"]
 top_radius = 0.4
@@ -38,27 +37,29 @@ outer_radius = 0.4
 rings = 16
 ring_segments = 8
 
-[sub_resource type="BoxMesh" id="fin_mesh"]
-size = Vector3(0.88, 0.13, 0.65)
+[sub_resource type="TorusMesh" id="fin_mesh"]
+inner_radius = 0.34
+outer_radius = 0.52
+rings = 24
+ring_segments = 10
 
 [sub_resource type="StandardMaterial3D" id="exhaust_mat"]
 transparency = 1
 shading_mode = 0
-albedo_color = Color(0.55, 0.88, 1, 0.65)
+albedo_color = Color(1, 0.75, 0.35, 0.93)
 emission_enabled = true
-emission = Color(0.2, 0.65, 1, 1)
+emission = Color(1, 0.46, 0.12, 1)
 emission_energy_multiplier = 2.5
 
-[sub_resource type="CylinderMesh" id="exhaust_mesh"]
-top_radius = 0.015
-bottom_radius = 0.28
+[sub_resource type="SphereMesh" id="exhaust_mesh"]
+radius = 0.29
 height = 1.65
 radial_segments = 16
-rings = 1
+rings = 10
 
 [sub_resource type="Gradient" id="color_ramp"]
 offsets = PackedFloat32Array(0, 0.3, 1)
-colors = PackedColorArray(0.8, 0.95, 1, 0.8, 0.25, 0.65, 1, 0.4, 0.08, 0.2, 0.5, 0)
+colors = PackedColorArray(1, 0.8, 0.35, 1, 1, 0.40, 0.18, 0.86, 1, 0.7, 0.57, 0)
 
 [sub_resource type="GradientTexture1D" id="ramp_texture"]
 gradient = SubResource("color_ramp")
@@ -81,8 +82,8 @@ billboard_mode = 3
 
 [sub_resource type="SphereMesh" id="particle_mesh"]
 material = SubResource("particle_mat_draw")
-radius = 0.07
-height = 0.14
+radius = 0.17
+height = 0.34
 radial_segments = 6
 rings = 3
 
@@ -97,7 +98,8 @@ mesh = SubResource("body_mesh")
 
 [node name="Fins" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0, 0.85)
-material_override = SubResource("casing_mat")
+rotation = Vector3(1.5707963, 0, 0)
+material_override = SubResource("nozzle_mat")
 mesh = SubResource("fin_mesh")
 
 [node name="Nozzle" type="MeshInstance3D" parent="."]
@@ -123,7 +125,7 @@ cast_shadow = 0
 
 [node name="ActiveLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 0.4, 2.0)
-light_color = Color(0.25, 0.65, 1, 1)
+light_color = Color(1, 0.55, 0.25, 1)
 light_energy = 0.8
 omni_range = 5.0
 omni_attenuation = 1.5

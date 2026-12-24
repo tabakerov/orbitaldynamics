@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/rocket.gd" id="1"]
-[ext_resource type="PackedScene" uid="uid://crpptm28if3d6" path="res://assets/rocket.fbx" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/mini_rocket.tscn" id="2"]
 
 [sub_resource type="SphereShape3D" id="collision_shape"]
 radius = 0.6
@@ -44,10 +44,10 @@ mass = 2.0
 shape = SubResource("collision_shape")
 
 [node name="Model" parent="." instance=ExtResource("2")]
-transform = Transform3D(0.32, 0, 0, 0, 0, 0.32, 0, -0.32, 0, 0, 0, 0.712)
+rotation = Vector3(-1.5707963, 0, 0)
 
 [node name="ExhaustParticles" type="GPUParticles3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.52)
 emitting = false
 amount = 24
 lifetime = 0.3

@@ -25,6 +25,7 @@ var _subtitle_label: Label
 var _chip_panels: Dictionary = {}
 var _chip_labels: Dictionary = {}
 var _hull_panel: Panel
+var _module_items: Array[Label] = []
 var _module_list_panel: Panel
 var _module_list_vbox: VBoxContainer
 var _help_label: Label
@@ -66,12 +67,12 @@ func is_open() -> bool:
 func _build_ui() -> void:
 	var background := ColorRect.new()
 	background.name = "Background"
-	background.color = Color(0.015, 0.025, 0.055, 0.92)
+	background.color = Color(FlightTheme.INK, 0.88)
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(background)
 
-	_title_label = _make_label("СТАНЦИЯ ОБСЛУЖИВАНИЯ", 38, Color(0.95, 0.6, 1, 1))
+	_title_label = _make_label("СТАНЦИЯ ОБСЛУЖИВАНИЯ", 38, FlightTheme.CREAM)
 	_title_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_title_label.offset_left = -400.0
 	_title_label.offset_right = 400.0
@@ -79,7 +80,7 @@ func _build_ui() -> void:
 	_title_label.offset_bottom = 100.0
 	add_child(_title_label)
 
-	_subtitle_label = _make_label("", 22, Color(0.8, 0.75, 0.9, 1))
+	_subtitle_label = _make_label("", 22, FlightTheme.CYAN)
 	_subtitle_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_subtitle_label.offset_left = -400.0
 	_subtitle_label.offset_right = 400.0
@@ -87,14 +88,14 @@ func _build_ui() -> void:
 	_subtitle_label.offset_bottom = 140.0
 	add_child(_subtitle_label)
 
-	_hull_panel = _make_panel(Color(0.18, 0.32, 0.7, 0.9), Color(0.4, 0.55, 1, 1))
+	_hull_panel = _make_panel(FlightTheme.CORAL, FlightTheme.CREAM)
 	_hull_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_hull_panel.offset_left = -90.0
 	_hull_panel.offset_right = 90.0
 	_hull_panel.offset_top = -90.0
 	_hull_panel.offset_bottom = 90.0
 	add_child(_hull_panel)
-	var hull_label := _make_label("КОРПУС", 20, Color(0.95, 0.95, 1, 1))
+	var hull_label := _make_label("КОРПУС", 20, FlightTheme.INK)
 	hull_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hull_panel.add_child(hull_label)
 
@@ -103,7 +104,7 @@ func _build_ui() -> void:
 	_make_chip(MountSlot.Binding.LEFT, Vector2(-430, -55), Vector2(-110, 55))
 	_make_chip(MountSlot.Binding.RIGHT, Vector2(110, -55), Vector2(430, 55))
 
-	_module_list_panel = _make_panel(Color(0.05, 0.08, 0.15, 0.96), Color(0.55, 0.35, 0.7, 1))
+	_module_list_panel = _make_panel(FlightTheme.PANEL, FlightTheme.LINE)
 	_module_list_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	_module_list_panel.offset_left = -440.0
 	_module_list_panel.offset_right = -40.0
@@ -122,7 +123,7 @@ func _build_ui() -> void:
 	_module_list_vbox.add_theme_constant_override("separation", 10)
 	_module_list_panel.add_child(_module_list_vbox)
 
-	_help_label = _make_label("", 18, Color(0.7, 0.7, 0.78, 1))
+	_help_label = _make_label("", 18, FlightTheme.MUTED)
 	_help_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_help_label.offset_left = -800.0
 	_help_label.offset_right = 800.0
@@ -145,17 +146,14 @@ func _make_label(text: String, font_size: int, color: Color) -> Label:
 
 func _make_panel(bg: Color, border: Color) -> Panel:
 	var panel := Panel.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = bg
-	style.set_corner_radius_all(10)
-	style.set_border_width_all(2)
-	style.border_color = border
+	var style := FlightTheme.panel(bg, border, 25)
+	style.border_width_bottom = 8
 	panel.add_theme_stylebox_override("panel", style)
 	return panel
 
 
 func _make_chip(binding: int, top_left: Vector2, bottom_right: Vector2) -> void:
-	var panel := _make_panel(Color(0.08, 0.08, 0.14, 0.92), Color(0.4, 0.3, 0.6, 1))
+	var panel := _make_panel(FlightTheme.PANEL, FlightTheme.LINE)
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.offset_left = top_left.x
 	panel.offset_top = top_left.y
@@ -164,7 +162,7 @@ func _make_chip(binding: int, top_left: Vector2, bottom_right: Vector2) -> void:
 	add_child(panel)
 	_chip_panels[binding] = panel
 
-	var label := _make_label("", 18, Color(0.9, 0.9, 0.95, 1))
+	var label := _make_label("", 18, FlightTheme.TEXT)
 	label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	label.offset_left = 8.0
 	label.offset_right = -8.0
@@ -182,12 +180,12 @@ func _refresh_chips() -> void:
 		var is_selected: bool = binding == _selected_binding and _state == State.PICK_MOUNT
 		label.add_theme_color_override(
 			"font_color",
-			Color(1, 0.85, 0.3, 1) if is_selected else Color(0.9, 0.9, 0.95, 1),
+			FlightTheme.INK if is_selected else FlightTheme.TEXT,
 		)
 		var style := panel.get_theme_stylebox("panel") as StyleBoxFlat
 		if style:
-			style.border_color = Color(1, 0.7, 0.2, 1) if is_selected else Color(0.4, 0.3, 0.6, 1)
-			style.set_border_width_all(4 if is_selected else 2)
+			style.bg_color = FlightTheme.AMBER if is_selected else FlightTheme.PANEL
+			style.border_color = Color("d18a4d") if is_selected else FlightTheme.LINE
 
 
 func _chip_text(binding: int) -> String:
@@ -246,6 +244,7 @@ func _select_binding(binding: int) -> void:
 
 func _enter_module_pick() -> void:
 	_state = State.PICK_MODULE
+	_refresh_chips()
 	_build_module_list()
 	_selected_module_idx = _find_current_module_idx()
 	_refresh_module_highlight()
@@ -267,10 +266,12 @@ func _find_current_module_idx() -> int:
 
 
 func _build_module_list() -> void:
+	_module_items.clear()
 	for child in _module_list_vbox.get_children():
+		_module_list_vbox.remove_child(child)
 		child.queue_free()
 
-	var header := _make_label("В %s поставить:" % _chip_name(_selected_binding), 22, Color(0.95, 0.7, 1, 1))
+	var header := _make_label("Модули  ·  %s" % _chip_name(_selected_binding), 22, FlightTheme.CYAN)
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_module_list_vbox.add_child(header)
 
@@ -281,7 +282,6 @@ func _build_module_list() -> void:
 	for profile: ModuleProfile in available:
 		_module_list_vbox.add_child(_make_module_item(profile))
 	_module_list_vbox.add_child(_make_module_item(null))
-	_refresh_module_highlight()
 
 
 func _make_module_item(profile: ModuleProfile) -> Label:
@@ -293,24 +293,23 @@ func _make_module_item(profile: ModuleProfile) -> Label:
 		item.text = "  (снять модуль)"
 	item.add_theme_font_size_override("font_size", 19)
 	item.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	item.add_theme_color_override("font_color", Color(0.9, 0.9, 0.95, 1))
+	item.add_theme_color_override("font_color", FlightTheme.TEXT)
 	item.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	item.set_meta("profile", profile)
+	_module_items.append(item)
+	if profile:
+		item.set_meta("profile", profile)
 	return item
 
 
 func _refresh_module_highlight() -> void:
-	var idx := 0
-	for child in _module_list_vbox.get_children():
-		if not child.has_meta("profile"):
-			continue
-		var label := child as Label
-		var is_selected := idx == _selected_module_idx
-		label.add_theme_color_override(
-			"font_color",
-			Color(1, 0.85, 0.3, 1) if is_selected else Color(0.9, 0.9, 0.95, 1),
-		)
-		idx += 1
+	# The final row has no profile. Null metadata is removed by Godot, so
+	# track the visible rows directly, including the uninstall option.
+	for idx in _module_items.size():
+		var label := _module_items[idx]
+		var selected := idx == _selected_module_idx
+		label.add_theme_color_override("font_color", FlightTheme.INK if selected else FlightTheme.TEXT)
+		var style := FlightTheme.key(FlightTheme.AMBER if selected else FlightTheme.INK)
+		label.add_theme_stylebox_override("normal", style)
 
 
 func _handle_pick_module_polling() -> void:
@@ -325,40 +324,21 @@ func _handle_pick_module_polling() -> void:
 
 
 func _step_module(delta: int) -> void:
-	var count := _count_module_items()
+	var count := _module_items.size()
 	if count <= 0:
 		return
 	_selected_module_idx = (_selected_module_idx + delta + count) % count
 	_refresh_module_highlight()
 
 
-func _count_module_items() -> int:
-	var count := 0
-	for child in _module_list_vbox.get_children():
-		if child.has_meta("profile"):
-			count += 1
-	return count
-
-
 func _apply_selected_module() -> void:
-	var item := _get_module_item_at(_selected_module_idx)
-	if not item:
+	if _selected_module_idx < 0 or _selected_module_idx >= _module_items.size():
 		return
-	var profile: ModuleProfile = item.get_meta("profile")
+	var item := _module_items[_selected_module_idx]
+	var profile: ModuleProfile = item.get_meta("profile") if item.has_meta("profile") else null
 	apply_loadout_change.emit(_selected_binding, profile)
 	_refresh_chips()
 	_exit_module_pick()
-
-
-func _get_module_item_at(idx: int) -> Label:
-	var counter := 0
-	for child in _module_list_vbox.get_children():
-		if not child.has_meta("profile"):
-			continue
-		if counter == idx:
-			return child as Label
-		counter += 1
-	return null
 
 
 func _exit_module_pick() -> void:

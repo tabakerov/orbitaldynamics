@@ -31,8 +31,32 @@ func _ready() -> void:
 		dock_shape.radius = profile.dock_radius
 		_collision.shape = dock_shape
 	var beacon := get_node_or_null("BeaconNE") as MeshInstance3D
+	if _rotor:
+		_build_dock()
 	if beacon:
 		_beacon_material = beacon.material_override as StandardMaterial3D
+
+
+func _build_dock() -> void:
+	var lilac := Color("bd8be6")
+	var pad := Vector3(0, -0.51, 0)
+	Clay.ball(self, pad, Vector3(3.47, 0.28, 3.47), Color("76619e"))
+	Clay.ring(self, pad, 3.32, 0.38, lilac)
+	Clay.ring(self, pad + Vector3.UP * 0.27, 3.16, 0.092, Clay.IVORY)
+	Clay.ring(self, pad + Vector3.UP * 0.29, 1.68, 0.074, lilac)
+	Clay.ball(self, pad, Vector3(1.33, 0.69, 1.33), Clay.IVORY)
+	Clay.ball(self, Vector3.ZERO, Vector3(0.94, 0.37, 0.94), Clay.GLASS)
+	Clay.ring(self, Vector3(0, 0.09, 0), 0.94, 0.11, Clay.HONEY)
+	Clay.ring(self, _rotor.position, 4.51, 0.19, Clay.IVORY)
+	for i in 4:
+		var arm := Node3D.new()
+		_rotor.add_child(arm)
+		arm.rotation.y = i * PI * 0.5
+		Clay.block(arm, Vector3(0, -0.22, 3.93), Vector3(0.52, 0.37, 1.66), 0.17, Clay.INK)
+		Clay.block(arm, Vector3(0, 0, 4.95), Vector3(2.18, 0.65, 1.51), 0.48, lilac)
+		for j in 3:
+			Clay.block(arm, Vector3((j - 1) * 0.61, 0.32, 4.95), Vector3(0.51, 0.19, 1.03), 0.13, Clay.GLASS)
+		Clay.ball(arm, Vector3(3.19, 0, 3.19), Vector3.ONE * 0.31, Clay.HONEY)
 
 
 ## Purely for show: the ring turns and the beacons breathe, so the station

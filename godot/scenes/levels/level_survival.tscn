@@ -134,9 +134,4 @@ despawn_distance = 2600.0
 script = ExtResource("8_score")
 points_per_second = 2.0
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=30180286]
-transform = Transform3D(1, 0, 0, 0, 0.15315837, 0.9882017, 0, -0.9882017, 0.15315837, 0, 0.018666267, 0)
-shadow_enabled = true
-sky_mode = 1
-
 [node name="BackgroundScatter" parent="." unique_id=968130141 instance=ExtResource("12_scatter")]

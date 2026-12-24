@@ -16,9 +16,4 @@ loadout = ExtResource("5")
 [node name="Target" parent="." unique_id=40697833 instance=ExtResource("6")]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0, -29.306824)
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1844316755]
-transform = Transform3D(1, 0, 0, 0, 0.15315837, 0.9882017, 0, -0.9882017, 0.15315837, 0, 0.018666267, 0)
-shadow_enabled = true
-sky_mode = 1
-
 [node name="BackgroundScatter" parent="." unique_id=605665463 instance=ExtResource("9_kfebt")]

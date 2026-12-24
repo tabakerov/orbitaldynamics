@@ -3,6 +3,7 @@ extends Resource
 
 @export var dry_mass: float = 10.0
 @export var max_internal_fuel: float = 200.0
+@export var visual_scene: PackedScene
 @export var mesh: Mesh
 @export var surface_materials: Dictionary[String, Material] = {}
 @export var collision_shape: Shape3D

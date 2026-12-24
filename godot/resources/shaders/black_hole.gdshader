@@ -15,10 +15,13 @@ void fragment() {
 	vec2 dir = center_offset / max(dist, 0.0001);
 
 	// Fade at mesh edges
-	float fade = smoothstep(0.5, edge_fade_start, dist);
+	float fade = 1.0 - smoothstep(edge_fade_start, 0.5, dist);
+	// Avoid pulling clamped streaks across the frame near a screen edge.
+	vec2 margin = min(SCREEN_UV, 1.0 - SCREEN_UV);
+	fade *= smoothstep(0.0, 0.1, min(margin.x, margin.y));
 
 	// Gravitational lensing — push apparent positions outward
-	float warp = distortion / (dist * dist + 0.005);
+	float warp = distortion * dist / (dist * dist + 0.034);
 	float warp_fade = 1.0 - smoothstep(distortion_falloff_start, edge_fade_start, dist);
 	warp *= warp_fade;
 	vec2 warp_offset = dir * warp * fade;

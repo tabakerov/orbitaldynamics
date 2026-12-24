@@ -33,3 +33,5 @@ func _setup_visuals() -> void:
 	sphere_mesh.radius = body_data.radius
 	sphere_mesh.height = body_data.radius * 2.0
 	mesh_instance.mesh = sphere_mesh
+	mesh_instance.material_override = Clay.planet_material(
+			body_data.radius < 3.0, body_data.radius)

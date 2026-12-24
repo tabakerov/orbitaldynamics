@@ -13,6 +13,7 @@ func _ready() -> void:
 	_test_gamepad_accept_applies_selected_module()
 	await get_tree().process_frame
 	_test_gamepad_cancel_backs_out_of_module_picker()
+	_test_remove_module_row_is_selectable()
 	print("All ship modifier screen tests passed!")
 	get_tree().quit()
 
@@ -78,6 +79,21 @@ func _test_gamepad_cancel_backs_out_of_module_picker() -> void:
 	)
 	print("  PASS: gamepad cancel backs out of module picker")
 
+	_discard_screen(screen)
+
+
+func _test_remove_module_row_is_selectable() -> void:
+	var screen := _make_screen()
+	var choices := []
+	screen.apply_loadout_change.connect(func(_binding: int, profile: ModuleProfile) -> void:
+		choices.append(profile))
+	screen._enter_module_pick()
+	screen._step_module(1)
+	assert(screen._selected_module_idx == 0, "Down from the empty slot should wrap to the first module.")
+	screen._step_module(-1)
+	screen._apply_selected_module()
+	assert(choices == [null], "The last row must select removal.")
+	print("  PASS: the empty slot and module removal row participate in focus")
 	_discard_screen(screen)
 
 

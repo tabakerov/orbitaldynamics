@@ -35,6 +35,11 @@ var _current_station: Station
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Compatibility lights the clay directly in sRGB and clips the cream highlights sooner.
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		$DirectionalLight3D.light_energy = 0.60
+		$FillLight.light_energy = 0.25
+		$WorldEnvironment.environment.ambient_light_energy = 0.33
 	var names: Array[String] = []
 	for i in levels.size():
 		if i < level_names.size() and not level_names[i].strip_edges().is_empty():
@@ -299,6 +304,36 @@ func _is_pressed(event: InputEvent, action_name: StringName) -> bool:
 	return InputMap.has_action(action_name) and event.is_action_pressed(action_name)
 
 
+func _prompt(overlay: Control, dimensions: Vector2) -> VBoxContainer:
+	var background := ColorRect.new()
+	background.name = "Background"
+	background.color = Color(FlightTheme.INK, 0.62)
+	background.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(background)
+
+	var frame := PanelContainer.new()
+	frame.set_anchors_preset(Control.PRESET_CENTER)
+	frame.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	frame.grow_vertical = Control.GROW_DIRECTION_BOTH
+	frame.offset_left = -dimensions.x * 0.5
+	frame.offset_right = dimensions.x * 0.5
+	frame.offset_top = -dimensions.y * 0.5
+	frame.offset_bottom = dimensions.y * 0.5
+	var rim := FlightTheme.panel(FlightTheme.PANEL, FlightTheme.CREAM, 42)
+	rim.set_border_width_all(9)
+	rim.content_margin_top = 42
+	rim.content_margin_bottom = 42
+	rim.content_margin_left = 48
+	rim.content_margin_right = 48
+	frame.add_theme_stylebox_override("panel", rim)
+	overlay.add_child(frame)
+	var contents := VBoxContainer.new()
+	contents.name = "Prompt"
+	contents.add_theme_constant_override("separation", 20)
+	frame.add_child(contents)
+	return contents
+
+
 func _setup_intro_overlay() -> void:
 	_intro_overlay = Control.new()
 	_intro_overlay.name = "LevelIntroOverlay"
@@ -309,21 +344,7 @@ func _setup_intro_overlay() -> void:
 	_intro_overlay.theme = FlightTheme.get_theme()
 	$MenuLayer.add_child(_intro_overlay)
 
-	var background := ColorRect.new()
-	background.name = "Background"
-	background.color = Color(0.015, 0.025, 0.055, 0.82)
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_intro_overlay.add_child(background)
-
-	var panel := VBoxContainer.new()
-	panel.name = "Prompt"
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -380.0
-	panel.offset_top = -150.0
-	panel.offset_right = 380.0
-	panel.offset_bottom = 150.0
-	panel.add_theme_constant_override("separation", 20)
-	_intro_overlay.add_child(panel)
+	var panel := _prompt(_intro_overlay, Vector2(882, 346))
 
 	_intro_message_label = Label.new()
 	_intro_message_label.name = "Message"
@@ -356,24 +377,10 @@ func _setup_crash_overlay() -> void:
 	_crash_overlay.theme = FlightTheme.get_theme()
 	$MenuLayer.add_child(_crash_overlay)
 
-	var background := ColorRect.new()
-	background.name = "Background"
-	background.color = Color(0.03, 0.01, 0.01, 0.78)
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_crash_overlay.add_child(background)
-
-	var panel := VBoxContainer.new()
-	panel.name = "Prompt"
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -240.0
-	panel.offset_top = -130.0
-	panel.offset_right = 240.0
-	panel.offset_bottom = 130.0
-	panel.add_theme_constant_override("separation", 16)
-	_crash_overlay.add_child(panel)
+	var panel := _prompt(_crash_overlay, Vector2(612, 390))
 
 	var title := Label.new()
-	title.text = "вы разбились"
+	title.text = "Вы разбились"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 44)
@@ -422,24 +429,10 @@ func _setup_completion_overlay() -> void:
 	_completion_overlay.theme = FlightTheme.get_theme()
 	$MenuLayer.add_child(_completion_overlay)
 
-	var background := ColorRect.new()
-	background.name = "Background"
-	background.color = Color(0.01, 0.04, 0.05, 0.82)
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_completion_overlay.add_child(background)
-
-	var panel := VBoxContainer.new()
-	panel.name = "Prompt"
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -240.0
-	panel.offset_top = -120.0
-	panel.offset_right = 240.0
-	panel.offset_bottom = 120.0
-	panel.add_theme_constant_override("separation", 16)
-	_completion_overlay.add_child(panel)
+	var panel := _prompt(_completion_overlay, Vector2(610, 314))
 
 	var title := Label.new()
-	title.text = "уровень завершён"
+	title.text = "Миссия выполнена"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 44)
@@ -450,14 +443,14 @@ func _setup_completion_overlay() -> void:
 	panel.add_child(buttons)
 
 	_completion_next_btn = Button.new()
-	_completion_next_btn.text = "следующий"
+	_completion_next_btn.text = "Следующий уровень"
 	_completion_next_btn.custom_minimum_size = Vector2(320.0, 50.0)
 	_completion_next_btn.focus_mode = Control.FOCUS_ALL
 	_completion_next_btn.pressed.connect(_on_completion_next_requested)
 	buttons.add_child(_completion_next_btn)
 
 	_completion_menu_btn = Button.new()
-	_completion_menu_btn.text = "в меню"
+	_completion_menu_btn.text = "В меню"
 	_completion_menu_btn.custom_minimum_size = Vector2(320.0, 50.0)
 	_completion_menu_btn.focus_mode = Control.FOCUS_ALL
 	_completion_menu_btn.pressed.connect(_on_completion_menu_requested)

@@ -87,7 +87,9 @@ func _build_from_loadout() -> void:
 
 
 func _spawn_hull_visuals(hull: HullData) -> void:
-	if hull.mesh:
+	if hull.visual_scene:
+		add_child(hull.visual_scene.instantiate())
+	elif hull.mesh:
 		var mesh_inst := MeshInstance3D.new()
 		mesh_inst.name = "HullMesh"
 		mesh_inst.mesh = hull.mesh

@@ -2,7 +2,10 @@
 class_name Planet
 extends CelestialBody
 
+
 @export var visual_data: PlanetVisualData
+@export var clay_finish := true
+var _puffs: Node3D
 
 var _atmosphere_material: ShaderMaterial
 var _atmosphere_mesh: MeshInstance3D
@@ -26,6 +29,10 @@ func _setup_visuals() -> void:
 	var sphere_shape := collision.shape.duplicate() as SphereShape3D
 	sphere_shape.radius = r
 	collision.shape = sphere_shape
+
+	if clay_finish:
+		_make_globe(r)
+		return
 
 	# Hide surface and cloud meshes — everything renders in atmosphere shader
 	($Surface as MeshInstance3D).visible = false
@@ -65,8 +72,44 @@ func _setup_visuals() -> void:
 	_update_shader_params()
 
 
+func _make_globe(radius: float) -> void:
+	var globe := $Surface as MeshInstance3D
+	globe.visible = true
+	var sphere := globe.mesh.duplicate() as SphereMesh
+	sphere.radius = radius
+	sphere.height = radius * 2.0
+	globe.mesh = sphere
+	var desert := visual_data.biome_sand > visual_data.biome_vegetation
+	var material := Clay.planet_material(desert, visual_data.seed * 0.13)
+	material.set_shader_parameter("frequency", visual_data.noise_scale * 1.55)
+	material.set_shader_parameter("sea_level", visual_data.sea_level)
+	if not desert:
+		material.set_shader_parameter("land", visual_data.color_vegetation.lerp(Color("acf08c"), 0.6))
+		material.set_shader_parameter("ocean", visual_data.water_color_shallow.lerp(Clay.MINT, 0.35))
+	globe.material_override = material
+	_puffs = Node3D.new()
+	add_child(_puffs)
+	_puffs.scale = Vector3.ONE * radius
+	# Evenly spread the little cloud clusters over the entire sphere.
+	var count := roundi(visual_data.cloud_coverage_lower * 18)
+	var color := visual_data.cloud_color.lerp(Clay.IVORY, 0.4)
+	for i in count:
+		var cloud := Node3D.new()
+		_puffs.add_child(cloud)
+		var latitude := acos(1.0 - 2.0 * (i + 0.5) / count)
+		cloud.rotation = Vector3(latitude, i * 2.4 + visual_data.seed * 0.1, 0)
+		Clay.ball(cloud, Vector3(0, 1.02, 0), Vector3(0.14, 0.09, 0.10), color)
+		for side: int in [-1, 1]:
+			Clay.ball(cloud, Vector3(side * 0.13, 1.01, 0.01), Vector3(0.095, 0.066, 0.073), color)
+
+
 func _process(delta: float) -> void:
 	if not visual_data or not body_data:
+		return
+
+	if clay_finish:
+		if _puffs:
+			_puffs.rotate_z(delta * visual_data.cloud_rotation_speed)
 		return
 
 	# Rebuild if seed/noise_scale changed

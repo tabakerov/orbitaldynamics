@@ -15,5 +15,8 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = texture(background_texture, SCREEN_UV).rgb;
+	vec3 backdrop = texture(background_texture, SCREEN_UV).rgb;
+	vec2 offset = SCREEN_UV - 0.5;
+	float vignette = smoothstep(0.05, 0.55, dot(offset, offset));
+	ALBEDO = backdrop * (1.0 - 0.34 * vignette);
 }

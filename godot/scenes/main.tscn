@@ -24,13 +24,14 @@ sky_material = SubResource("space_material")
 [sub_resource type="Environment" id="env"]
 background_mode = 2
 sky = SubResource("sky")
-ambient_light_source = 3
-ambient_light_color = Color(0.48, 0.6, 0.7, 1)
-ambient_light_energy = 0.65
-tonemap_mode = 2
-glow_enabled = true
-glow_intensity = 0.45
-glow_bloom = 0.04
+ambient_light_source = 2
+ambient_light_color = Color(0.96, 0.83, 0.92, 1)
+ambient_light_energy = 0.47
+ssao_enabled = true
+ssao_radius = 0.72
+ssao_intensity = 3.0
+ssao_power = 1.7
+ssao_light_affect = 0.45
 
 [node name="Main" type="Node3D" unique_id=378044890]
 script = ExtResource("1")
@@ -93,54 +94,21 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("5")
 
-[node name="Background" type="ColorRect" parent="MenuLayer/LevelSelect" unique_id=732038977]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.05, 0.05, 0.12, 1)
-
-[node name="VBox" type="VBoxContainer" parent="MenuLayer/LevelSelect" unique_id=1522713581]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -200.0
-offset_top = -200.0
-offset_right = 200.0
-offset_bottom = 200.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 20
-
-[node name="Title" type="Label" parent="MenuLayer/LevelSelect/VBox" unique_id=1022345235]
-layout_mode = 2
-text = "ORBITAL DYNAMICS"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Subtitle" type="Label" parent="MenuLayer/LevelSelect/VBox" unique_id=340480790]
-layout_mode = 2
-text = "Select a level"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Spacer" type="Control" parent="MenuLayer/LevelSelect/VBox" unique_id=459914842]
-custom_minimum_size = Vector2(0, 20)
-layout_mode = 2
-
-[node name="LevelList" type="VBoxContainer" parent="MenuLayer/LevelSelect/VBox" unique_id=1796391603]
+[node name="LevelList" type="VBoxContainer" parent="MenuLayer/LevelSelect" unique_id=1796391603]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 10
+layout_mode = 0
 
 [node name="ShipModifierScreen" parent="MenuLayer" instance=ExtResource("7_modscr")]
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=2146195079]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 50, 0)
-light_color = Color(1, 0.88, 0.74, 1)
-light_energy = 1.5
+rotation_degrees = Vector3(-46, -145, 0)
+light_color = Color(1, 0.91, 0.76, 1)
+light_energy = 1.55
+shadow_enabled = true
+shadow_blur = 2.0
+directional_shadow_max_distance = 95.0
+
+[node name="FillLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-18, 30, 0)
+light_color = Color(0.68, 0.84, 1, 1)
+light_energy = 0.62

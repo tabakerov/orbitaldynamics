@@ -11,6 +11,7 @@ const MainScene = preload("res://scenes/main.tscn")
 
 func _ready() -> void:
 	await _test_gamepad_accept_selects_focused_level_once()
+	await _test_cockpit_keys()
 	await _test_pause_menu_action_opens_level_list()
 	await _test_pause_survives_another_event_in_the_same_frame()
 	await _test_loaded_level_freezes_while_intro_is_shown()
@@ -50,6 +51,28 @@ func _test_gamepad_accept_selects_focused_level_once() -> void:
 
 	level_select.queue_free()
 	await get_tree().process_frame
+
+
+func _test_cockpit_keys() -> void:
+	var main := await _spawn_main()
+	var menu = main._level_select
+	var keys: Array[Button] = menu._buttons
+	assert(keys.size() == main.levels.size())
+	assert(keys[0].has_focus() and menu._backdrop.is_visible_in_tree())
+	for button in keys:
+		var font := button.get_theme_font("font")
+		var text_width := font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				button.get_theme_font_size("font_size")).x
+		var padding := button.get_theme_stylebox("normal").get_minimum_size().x
+		assert(text_width + padding <= button.size.x, "Mission name is clipped: " + button.text)
+	await _tap(_key(KEY_RIGHT, true), _key(KEY_RIGHT, false))
+	assert(keys[1].has_focus(), "Right enters the other column.")
+	await _tap(_key(KEY_DOWN, true), _key(KEY_DOWN, false))
+	assert(keys[3].has_focus(), "Down keeps the selected column.")
+	await _tap(_key(KEY_ENTER, true), _key(KEY_ENTER, false))
+	assert(main._level_index == 3 and not menu._backdrop.is_visible_in_tree())
+	print("  PASS: cockpit keys fit and launch their mission from either column")
+	await _free_main(main)
 
 
 func _test_pause_menu_action_opens_level_list() -> void:

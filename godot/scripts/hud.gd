@@ -84,19 +84,17 @@ class Minimap:
 	const MAP_PADDING := 30.0
 	const WORLD_PADDING := 35.0
 	const MIN_WORLD_EXTENT := 80.0
-	const BACKGROUND_COLOR := Color(0.015, 0.025, 0.055, 0.72)
-	const BORDER_COLOR := Color(0.55, 0.72, 0.95, 0.42)
-	const GRID_COLOR := Color(0.55, 0.72, 0.95, 0.13)
+	const GRID_COLOR := Color(FlightTheme.CYAN, 0.22)
 	const SHIP_COLOR := Color(0.72, 0.96, 1.0, 1.0)
 	const TARGET_COLOR := Color(1.0, 0.82, 0.16, 1.0)
 	const BODY_COLOR := Color(0.34, 0.62, 1.0, 0.9)
 	const BLACK_HOLE_COLOR := Color(0.02, 0.015, 0.05, 0.96)
-	const BLACK_HOLE_RING_COLOR := Color(0.82, 0.45, 1.0, 0.92)
+	const BLACK_HOLE_RING_COLOR := FlightTheme.CORAL
 	const STATION_COLOR := Color(0.95, 0.45, 1.0, 0.95)
-	const FUEL_COLOR := Color(0.25, 1.0, 0.45, 0.95)
+	const FUEL_COLOR := Color("9af8a2")
 	const STAR_COLOR := Color(1.0, 0.85, 0.25, 0.95)
-	const LASER_AMMO_COLOR := Color(0.35, 0.85, 1.0, 0.95)
-	const ROCKET_AMMO_COLOR := Color(1.0, 0.55, 0.2, 0.95)
+	const LASER_AMMO_COLOR := Color("8aeaff")
+	const ROCKET_AMMO_COLOR := Color("ffb678")
 	const ROCKET_COLOR := Color(1.0, 0.35, 0.3, 0.95)
 	const DEBRIS_COLOR := Color(0.62, 0.58, 0.54, 0.9)
 
@@ -107,7 +105,8 @@ class Minimap:
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_panel_style = FlightTheme.panel(Color(FlightTheme.INK, 0.9))
+		_panel_style = FlightTheme.panel(Color("294256"), FlightTheme.CREAM, 44)
+		_panel_style.set_border_width_all(7)
 		custom_minimum_size = MAP_SIZE
 		size = MAP_SIZE
 		set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -133,8 +132,9 @@ class Minimap:
 	func _draw() -> void:
 		draw_style_box(_panel_style, Rect2(Vector2.ZERO, size))
 		_draw_grid()
-		draw_string(get_theme_default_font(), Vector2(16, 23), "РАДАР / ЛОКАЛЬНЫЙ СЕКТОР", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, FlightTheme.MUTED)
-		draw_line(Vector2(16, 32), Vector2(size.x - 16, 32), FlightTheme.LINE)
+		draw_string(get_theme_default_font(), Vector2(0, 29), "РАДАР", HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, FlightTheme.TEXT)
+		for x in [24.0, size.x - 24.0]:
+			draw_circle(Vector2(x, 32), 5, FlightTheme.AMBER, true, -1, true)
 
 		if not level or not is_instance_valid(level) or not ship or not is_instance_valid(ship):
 			return
@@ -148,11 +148,11 @@ class Minimap:
 		_draw_ship(transform)
 
 	func _draw_grid() -> void:
-		for i in range(1, 4):
-			var x := size.x * float(i) / 4.0
-			var y := size.y * float(i) / 4.0
-			draw_line(Vector2(x, 0.0), Vector2(x, size.y), GRID_COLOR, 1.0)
-			draw_line(Vector2(0.0, y), Vector2(size.x, y), GRID_COLOR, 1.0)
+		var center := size * 0.5
+		for radius in [37, 75, 112]:
+			draw_arc(center, radius, 0, TAU, 96, GRID_COLOR, 1.5, true)
+		for axis in [Vector2.RIGHT, Vector2.DOWN]:
+			draw_line(center - axis * 112, center + axis * 112, GRID_COLOR, 1.5)
 
 	func _calculate_world_bounds() -> Rect2:
 		var points: Array[Vector2] = []
@@ -326,26 +326,26 @@ class ThrottleGauge:
 	const LAMP_RADIUS := 9.0
 	const LAMP_LABEL_FONT_SIZE := 11
 
-	const BACKGROUND_COLOR := Color(0.015, 0.025, 0.055, 0.72)
-	const BORDER_COLOR := Color(0.55, 0.72, 0.95, 0.42)
 	const SLOT_COLOR := Color(0.03, 0.05, 0.1, 0.92)
 	const TICK_COLOR := Color(0.62, 0.76, 0.95, 0.5)
 	const TICK_MAJOR_COLOR := Color(0.75, 0.87, 1.0, 0.85)
-	const FILL_FORWARD_COLOR := Color(0.35, 0.9, 1.0, 0.75)
+	const FILL_FORWARD_COLOR := FlightTheme.CYAN
 	const FILL_REVERSE_COLOR := Color(1.0, 0.55, 0.2, 0.75)
-	const HANDLE_COLOR := Color(0.82, 0.9, 1.0, 1.0)
-	const HANDLE_GRIP_COLOR := Color(0.13, 0.22, 0.36, 1.0)
-	const HANDLE_OUTLINE_COLOR := Color(0.02, 0.05, 0.1, 0.95)
+	const HANDLE_COLOR := FlightTheme.CORAL
+	const HANDLE_GRIP_COLOR := FlightTheme.CREAM
+	const HANDLE_OUTLINE_COLOR := FlightTheme.INK
 	const NEEDLE_COLOR := Color(1.0, 0.85, 0.3, 1.0)
 	const NEEDLE_OUTLINE_COLOR := Color(0.1, 0.07, 0.02, 0.9)
 	const REVERSE_ON_COLOR := Color(1.0, 0.42, 0.18, 1.0)
 	const LAMP_RING_COLOR := Color(0.75, 0.45, 0.32, 0.55)
-	const LAMP_LABEL_OFF_COLOR := Color(0.55, 0.44, 0.4, 0.65)
+	const LAMP_LABEL_OFF_COLOR := FlightTheme.MUTED
 
 	## Mirrors the gauge horizontally for the right-hand side, so both levers
 	## keep their scales at the screen edge and their needles inboard.
 	var mirrored: bool = false
 
+	var _case := FlightTheme.panel(FlightTheme.PANEL, FlightTheme.CREAM, 20)
+	var _lever := FlightTheme.gauge_style(ThrottleGauge.HANDLE_COLOR, ThrottleGauge.HANDLE_OUTLINE_COLOR)
 	var _throttle: float = 0.0
 	var _thrust: float = 0.0
 	var _reversed: bool = false
@@ -381,13 +381,12 @@ class ThrottleGauge:
 		queue_redraw()
 
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND_COLOR, true)
-		draw_rect(Rect2(Vector2.ZERO, size), BORDER_COLOR, false, 1.5)
+		draw_style_box(_case, Rect2(Vector2.ZERO, size).grow(5.0))
 		_draw_scale()
 		_draw_slot()
 		_draw_needle()
 		_draw_handle()
-		_draw_lamp(REVERSE_LAMP_CENTER_Y, REVERSE_LABEL_Y, "REV", _reversed, REVERSE_ON_COLOR)
+		_draw_lamp(REVERSE_LAMP_CENTER_Y, REVERSE_LABEL_Y, "РЕВ", _reversed, REVERSE_ON_COLOR)
 
 	func _draw_scale() -> void:
 		for step in range(0, 9):
@@ -444,8 +443,7 @@ class ThrottleGauge:
 	func _draw_handle() -> void:
 		var y := _value_y(_throttle)
 		var rect := _span(HANDLE_LEFT, HANDLE_RIGHT, y - HANDLE_HALF_HEIGHT, y + HANDLE_HALF_HEIGHT)
-		draw_rect(rect, HANDLE_COLOR, true)
-		draw_rect(rect, HANDLE_OUTLINE_COLOR, false, 1.5)
+		draw_style_box(_lever, rect.grow(2.0))
 		draw_line(
 			Vector2(rect.position.x + 3.0, y),
 			Vector2(rect.end.x - 3.0, y),
@@ -504,7 +502,7 @@ class MainThrustGauge:
 	const GAUGE_SIZE := Vector2(330.0, 62.0)
 	const BOTTOM_MARGIN := 18.0
 
-	const LABEL := "MAIN"
+	const LABEL := "ТЯГА"
 	const LABEL_X := 13.0
 	const LABEL_BASELINE_Y := 31.0
 	const LABEL_FONT_SIZE := 13
@@ -523,8 +521,10 @@ class MainThrustGauge:
 	const NEEDLE_BASE_Y := 55.0
 	const NEEDLE_HALF_WIDTH := 7.0
 
-	const LABEL_COLOR := Color(0.72, 0.84, 1.0, 0.8)
+	const LABEL_COLOR := FlightTheme.TEXT
 
+	var _case := FlightTheme.panel(FlightTheme.PANEL, FlightTheme.CREAM, 20)
+	var _lever := FlightTheme.gauge_style(ThrottleGauge.HANDLE_COLOR, ThrottleGauge.HANDLE_OUTLINE_COLOR)
 	var _throttle: float = 0.0
 	var _thrust: float = 0.0
 
@@ -550,8 +550,7 @@ class MainThrustGauge:
 		queue_redraw()
 
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), ThrottleGauge.BACKGROUND_COLOR, true)
-		draw_rect(Rect2(Vector2.ZERO, size), ThrottleGauge.BORDER_COLOR, false, 1.5)
+		draw_style_box(_case, Rect2(Vector2.ZERO, size).grow(5.0))
 		_draw_label()
 		_draw_scale()
 		_draw_slot()
@@ -626,8 +625,7 @@ class MainThrustGauge:
 			Vector2(x - HANDLE_HALF_WIDTH, HANDLE_TOP),
 			Vector2(HANDLE_HALF_WIDTH * 2.0, HANDLE_BOTTOM - HANDLE_TOP),
 		)
-		draw_rect(rect, ThrottleGauge.HANDLE_COLOR, true)
-		draw_rect(rect, ThrottleGauge.HANDLE_OUTLINE_COLOR, false, 1.5)
+		draw_style_box(_lever, rect.grow(2.0))
 		draw_line(
 			Vector2(x, rect.position.y + 3.0),
 			Vector2(x, rect.end.y - 3.0),
@@ -647,7 +645,7 @@ class CollectibleLegend:
 
 	const ICON_SIZE := 52
 	## Clears the left throttle lever, which owns the screen edge.
-	const EDGE_MARGIN := ThrottleGauge.EDGE_MARGIN + ThrottleGauge.GAUGE_SIZE.x + 16.0
+	const EDGE_MARGIN := ThrottleGauge.EDGE_MARGIN + ThrottleGauge.GAUGE_SIZE.x + 34.0
 	const LABEL_OUTLINE_COLOR := Color(0.02, 0.04, 0.08, 0.9)
 	const SPIN_SPEED := 1.1
 	const TILT := 0.45
@@ -680,6 +678,11 @@ class CollectibleLegend:
 	]
 
 	var _icon_visuals: Array[Node3D] = []
+	var _tray := FlightTheme.panel(Color(FlightTheme.INK, 0.91), FlightTheme.LINE, 24)
+
+	func _draw() -> void:
+		draw_style_box(_tray, Rect2(Vector2.ZERO, size).grow_individual(8, 12, 20, 12))
+
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -747,7 +750,7 @@ class CollectibleLegend:
 		label.text = entry["text"]
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.add_theme_font_size_override("font_size", 16)
+		label.add_theme_font_size_override("font_size", 18)
 		label.add_theme_color_override("font_color", entry["color"])
 		label.add_theme_color_override("font_outline_color", LABEL_OUTLINE_COLOR)
 		label.add_theme_constant_override("outline_size", 3)
@@ -841,7 +844,7 @@ const TARGET_INDICATOR_EDGE_PADDING: float = 36.0
 const TARGET_INDICATOR_DIRECTION_EPSILON: float = 0.001
 
 const AMMO_LASER_FONT_COLOR := Color(0.45, 0.9, 1.0, 1.0)
-const AMMO_ROCKET_FONT_COLOR := Color(1.0, 0.6, 0.25, 1.0)
+const AMMO_ROCKET_FONT_COLOR := Color("ffc286")
 
 var _camera: Camera3D
 var _target: Target
@@ -931,7 +934,7 @@ func _ready() -> void:
 	_score_label.name = "ScoreLabel"
 	_score_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_score_label.offset_left = 28.0
-	_score_label.offset_top = 74.0
+	_score_label.offset_top = 92.0
 	_score_label.offset_right = 340.0
 	_score_label.offset_bottom = 56.0
 	_score_label.add_theme_font_size_override("font_size", 30)
@@ -973,7 +976,7 @@ func _ready() -> void:
 	_camera_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_camera_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_camera_hint.add_theme_font_size_override("font_size", 16)
-	_camera_hint.add_theme_color_override("font_color", Color(0.72, 0.83, 0.95, 0.6))
+	_camera_hint.add_theme_color_override("font_color", FlightTheme.MUTED)
 	_camera_hint.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 0.9))
 	_camera_hint.add_theme_constant_override("outline_size", 3)
 	_camera_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1145,7 +1148,7 @@ func _process(delta: float) -> void:
 	_telemetry_elapsed += delta
 	if _telemetry_elapsed >= 0.1 and is_instance_valid(_ship):
 		_telemetry_elapsed = 0.0
-		_telemetry_label.text = "ПОЛЁТ   /   %.1f м/с" % _ship.linear_velocity.length()
+		_telemetry_label.text = "Скорость    %.1f м/с" % _ship.linear_velocity.length()
 	_update_target_indicator()
 	_update_throttle_gauges()
 
@@ -1189,7 +1192,7 @@ func _on_fuel_changed(current: float, maximum: float) -> void:
 	var ratio := clampf(current / maximum, 0.0, 1.0) if maximum > 0.0 else 0.0
 	_fuel_bar.max_value = maxf(maximum, 0.001)
 	_fuel_bar.value = clampf(current, 0.0, _fuel_bar.max_value)
-	_fuel_label.text = "ТОПЛИВО   /   %03d%%" % roundi(ratio * 100.0)
+	_fuel_label.text = "Топливо     %03d%%" % roundi(ratio * 100.0)
 	var color := FlightTheme.AMBER if ratio <= 0.2 else FlightTheme.CYAN
 	_fuel_fill.bg_color = color
 	_fuel_fill.border_color = color
@@ -1247,6 +1250,7 @@ func _update_target_indicator() -> void:
 func _setup_instrument_panel() -> void:
 	var panel := Panel.new()
 	panel.name = "FuelPanel"
+	panel.add_theme_stylebox_override("panel", FlightTheme.panel(FlightTheme.PANEL, FlightTheme.CREAM))
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	panel.offset_left = 28
@@ -1269,6 +1273,7 @@ func _setup_instrument_panel() -> void:
 	_fuel_label.offset_top = -113
 	_fuel_label.offset_bottom = -75
 	_fuel_label.add_theme_font_size_override("font_size", 21)
-	_telemetry_label = FlightTheme.label("ПОЛЁТ   /   0.0 м/с", 20, FlightTheme.CYAN)
+	_telemetry_label = FlightTheme.label("Скорость    0.0 м/с", 20, FlightTheme.CYAN)
 	_telemetry_label.position = Vector2(28, 28)
+	_telemetry_label.add_theme_stylebox_override("normal", FlightTheme.panel())
 	add_child(_telemetry_label)

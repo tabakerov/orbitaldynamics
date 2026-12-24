@@ -23,7 +23,7 @@ const RingParticleShader = preload("res://resources/shaders/black_hole_ring_part
 	set(value):
 		distortion_falloff_start = clampf(value, 0.0, 0.5)
 		_apply_lensing_shader_parameters()
-@export_range(0.0, 1.0, 0.01) var chromatic_aberration: float = 0.25:
+@export_range(0.0, 1.0, 0.01) var chromatic_aberration: float = 0.04:
 	set(value):
 		chromatic_aberration = clampf(value, 0.0, 1.0)
 		_apply_lensing_shader_parameters()
@@ -91,6 +91,7 @@ var _growth_elapsed: float = 0.0
 var _flare_strength: float = 0.0
 var _horizon_particles: GPUParticles3D
 var _ring_particles: GPUParticles3D
+var _vortex: Node3D
 
 
 func _ready() -> void:
@@ -283,14 +284,15 @@ func _build_ring_mesh() -> QuadMesh:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.vertex_color_use_as_albedo = true
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	# Additive: bright embers glow instead of just tinting the background.
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	# Keep individual orange beads visible across the bright rings.
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 	material.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
 	material.render_priority = particle_render_priority
 
 	var mesh := QuadMesh.new()
 	mesh.material = material
-	mesh.size = Vector2(0.3, 0.3)
+	material.albedo_texture = preload("res://resources/pickup_glow.tres")
+	mesh.size = Vector2(0.48, 0.48)
 	return mesh
 
 
@@ -323,7 +325,20 @@ func _particle_visibility_aabb(radius: float) -> AABB:
 	return AABB(Vector3(-half, -half, -half), Vector3(half * 2.0, half * 2.0, half * 2.0))
 
 
+func _build_vortex() -> void:
+	_vortex = Node3D.new()
+	add_child(_vortex)
+	Clay.event_horizon(_vortex, 1.0)
+	Clay.ring(_vortex, Vector3.ZERO, 1.02, 0.072, Clay.IVORY)
+	Clay.ring(_vortex, Vector3.ZERO, 1.16, 0.092, Clay.HONEY)
+	Clay.ring(_vortex, Vector3.ZERO, 1.32, 0.066, Clay.TOMATO)
+	Clay.ring(_vortex, Vector3.ZERO, 1.63, 0.035, Clay.HONEY)
+
+
 func _setup_visuals() -> void:
+	if not _vortex:
+		_build_vortex()
+	_vortex.scale = Vector3.ONE * body_data.radius
 	# Collision from body_data
 	var collision := $CollisionShape3D as CollisionShape3D
 	var sphere_shape := collision.shape as SphereShape3D

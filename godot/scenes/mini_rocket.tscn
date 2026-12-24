@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="cream"]
+albedo_color = Color(1, 0.88, 0.68, 1)
+roughness = 0.53
+
+[sub_resource type="StandardMaterial3D" id="orange"]
+albedo_color = Color(1, 0.35, 0.10, 1)
+roughness = 0.5
+
+[sub_resource type="CapsuleMesh" id="tube"]
+material = SubResource("cream")
+radius = 0.203
+height = 1.08
+radial_segments = 16
+rings = 6
+
+[sub_resource type="SphereMesh" id="tip"]
+material = SubResource("orange")
+radius = 0.214
+height = 0.59
+radial_segments = 16
+rings = 8
+
+[sub_resource type="TorusMesh" id="collar"]
+material = SubResource("orange")
+inner_radius = 0.106
+outer_radius = 0.25
+rings = 24
+ring_segments = 10
+
+[node name="Model" type="Node3D"]
+
+[node name="Tube" type="MeshInstance3D" parent="."]
+mesh = SubResource("tube")
+
+[node name="Nose" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.34, 0)
+mesh = SubResource("tip")
+
+[node name="Collar" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.33, 0)
+mesh = SubResource("collar")
