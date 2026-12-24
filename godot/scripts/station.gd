@@ -13,7 +13,11 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 	if profile and _collision and _collision.shape is SphereShape3D:
-		(_collision.shape as SphereShape3D).radius = profile.dock_radius
+		# The scene's shape is shared between stations; size a copy so two
+		# stations with different profiles keep their own dock radius.
+		var dock_shape := _collision.shape.duplicate() as SphereShape3D
+		dock_shape.radius = profile.dock_radius
+		_collision.shape = dock_shape
 
 
 func _on_body_entered(body: Node) -> void:

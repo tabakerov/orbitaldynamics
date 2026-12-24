@@ -3,7 +3,6 @@
 [ext_resource type="Script" uid="uid://4tx8ew8o0fac" path="res://scripts/level.gd" id="1_ppbiy"]
 [ext_resource type="PackedScene" path="res://scenes/celestial_body.tscn" id="2_c6rld"]
 [ext_resource type="Script" uid="uid://v20k51gxg78m" path="res://scripts/celestial_body_data.gd" id="3_yklhy"]
-[ext_resource type="Resource" uid="uid://dpcnq1rf6ykbk" path="res://resources/planet_medium.tres" id="4_o4ql5"]
 [ext_resource type="PackedScene" uid="uid://81tuhw5m7x73" path="res://scenes/ship.tscn" id="5_4hx2o"]
 [ext_resource type="Resource" path="res://resources/loadouts/default.tres" id="6_km0xc"]
 [ext_resource type="PackedScene" path="res://scenes/target.tscn" id="7_n536o"]
@@ -15,6 +14,10 @@ script = ExtResource("3_yklhy")
 mass = 100.0
 radius = 2.0
 
+[sub_resource type="Resource" id="Resource_medium3"]
+script = ExtResource("3_yklhy")
+mass = 5000.0
+
 [sub_resource type="Resource" id="Resource_t0hvh"]
 script = ExtResource("3_yklhy")
 mass = 50.0
@@ -24,13 +27,13 @@ radius = 1.0
 script = ExtResource("1_ppbiy")
 
 [node name="Planet" parent="." unique_id=399142064 instance=ExtResource("2_c6rld")]
-transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, -46.6, 0, -187.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46.6, 0, -187.6)
 body_data = SubResource("Resource_kfebt")
 initial_velocity = Vector3(0, 0, 9.5)
 
 [node name="Planet2" parent="." unique_id=1350557644 instance=ExtResource("2_c6rld")]
-transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 30.2, 0, -162.8)
-body_data = ExtResource("4_o4ql5")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.2, 0, -162.8)
+body_data = SubResource("Resource_medium3")
 initial_velocity = Vector3(0, 0, -0.1)
 
 [node name="Planet3" parent="." unique_id=1586618680 instance=ExtResource("2_c6rld")]

@@ -1,6 +1,7 @@
 extends Node
 
 const BodyScene = preload("res://scenes/celestial_body.tscn")
+const PlanetScene = preload("res://scenes/planet.tscn")
 const ShipScene = preload("res://scenes/ship.tscn")
 const DefaultLoadout = preload("res://resources/loadouts/default.tres")
 
@@ -11,6 +12,7 @@ func _ready() -> void:
 	_test_ship_scales_thrust_to_available_fuel()
 	_test_engine_effects_stop_after_multi_engine_burnout()
 	_test_ship_crashes_on_any_celestial_body_contact()
+	_test_each_body_keeps_its_own_collision_radius()
 	_test_crash_explosion_spawns_particles()
 	print("All crash flow tests passed!")
 	get_tree().quit()
@@ -172,6 +174,35 @@ func _test_ship_crashes_on_any_celestial_body_contact() -> void:
 
 	ship.queue_free()
 	body.queue_free()
+
+
+## Bodies of one scene share its collision shape resource. Each has to size a
+## copy of its own: sized in place, every body collides at the radius of
+## whichever one became ready last, whatever size it is drawn at.
+func _test_each_body_keeps_its_own_collision_radius() -> void:
+	for scene: PackedScene in [BodyScene, PlanetScene]:
+		var bodies: Array[CelestialBody] = []
+		for radius: float in [2.0, 5.0, 3.0]:
+			var body := scene.instantiate() as CelestialBody
+			var body_data := CelestialBodyData.new()
+			body_data.radius = radius
+			body.body_data = body_data
+			if body is Planet:
+				(body as Planet).visual_data = PlanetVisualData.new()
+			add_child(body)
+			bodies.append(body)
+
+		for body in bodies:
+			var collision := body.get_node("CollisionShape3D") as CollisionShape3D
+			var sphere := collision.shape as SphereShape3D
+			assert(
+				is_equal_approx(sphere.radius, body.body_data.radius),
+				"%s: a body of radius %.1f should collide at that radius, got %.1f."
+					% [scene.resource_path.get_file(), body.body_data.radius, sphere.radius],
+			)
+		for body in bodies:
+			body.queue_free()
+	print("  PASS: each body keeps its own collision radius")
 
 
 func _test_crash_explosion_spawns_particles() -> void:

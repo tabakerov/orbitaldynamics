@@ -11,6 +11,7 @@ const BasicTank = preload("res://resources/fuel_tanks/tank_basic.tres")
 
 func _ready() -> void:
 	_test_station_applies_dock_radius_from_profile()
+	_test_stations_keep_their_own_dock_radius()
 	_test_station_exposes_available_modules()
 	_test_hot_swap_replaces_module_and_updates_mass()
 	_test_hot_swap_to_null_clears_slot()
@@ -34,6 +35,28 @@ func _test_station_applies_dock_radius_from_profile() -> void:
 	print("  PASS: station applies dock radius from profile")
 
 	station.queue_free()
+
+
+func _test_stations_keep_their_own_dock_radius() -> void:
+	var stations: Array[Station] = []
+	for dock_radius: float in [5.0, 12.0]:
+		var profile := StationProfile.new()
+		profile.dock_radius = dock_radius
+		var station := StationScene.instantiate() as Station
+		station.profile = profile
+		add_child(station)
+		stations.append(station)
+
+	for station in stations:
+		var collision := station.get_node("CollisionShape3D") as CollisionShape3D
+		var sphere := collision.shape as SphereShape3D
+		assert(
+			is_equal_approx(sphere.radius, station.profile.dock_radius),
+			"A station should keep its own dock radius (%.1f), got %.1f."
+				% [station.profile.dock_radius, sphere.radius],
+		)
+		station.queue_free()
+	print("  PASS: stations keep their own dock radius")
 
 
 func _test_station_exposes_available_modules() -> void:

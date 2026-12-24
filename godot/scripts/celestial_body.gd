@@ -20,11 +20,16 @@ func _physics_process(_delta: float) -> void:
 
 
 func _setup_visuals() -> void:
+	# The scene's shape and mesh are sub-resources shared by every instance:
+	# sized in place, all bodies end up with the radius of whichever one
+	# became ready last. Each body sizes its own copy instead.
 	var collision := $CollisionShape3D as CollisionShape3D
-	var sphere_shape := collision.shape as SphereShape3D
+	var sphere_shape := collision.shape.duplicate() as SphereShape3D
 	sphere_shape.radius = body_data.radius
+	collision.shape = sphere_shape
 
 	var mesh_instance := $MeshInstance3D as MeshInstance3D
-	var sphere_mesh := mesh_instance.mesh as SphereMesh
+	var sphere_mesh := mesh_instance.mesh.duplicate() as SphereMesh
 	sphere_mesh.radius = body_data.radius
 	sphere_mesh.height = body_data.radius * 2.0
+	mesh_instance.mesh = sphere_mesh

@@ -19,10 +19,13 @@ func _setup_visuals() -> void:
 
 	var r := body_data.radius
 
-	# Collision
+	# Collision. The scene's shape is shared by every planet instance, so each
+	# planet sizes its own copy — otherwise they all collide at the radius of
+	# whichever planet became ready last, whatever size they are drawn at.
 	var collision := $CollisionShape3D as CollisionShape3D
-	var sphere_shape := collision.shape as SphereShape3D
+	var sphere_shape := collision.shape.duplicate() as SphereShape3D
 	sphere_shape.radius = r
+	collision.shape = sphere_shape
 
 	# Hide surface and cloud meshes — everything renders in atmosphere shader
 	($Surface as MeshInstance3D).visible = false
