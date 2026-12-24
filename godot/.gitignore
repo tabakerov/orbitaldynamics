@@ -18,3 +18,6 @@ Thumbs.db
 /dist/
 /exports/
 /*.zip
+
+# Blender backup copies (saved next to every .blend)
+*.blend1
