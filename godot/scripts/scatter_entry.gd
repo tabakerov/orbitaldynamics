@@ -4,6 +4,13 @@ extends Resource
 ## Mesh to scatter.
 @export var mesh: Mesh
 
+## A non-zero point count uses a shared, rounded star instead of a mesh.
+@export_enum("Mesh:0", "Four:4", "Five:5") var star_points: int = 0
+
+## Positive spacing places one instance per jittered cell instead of a fixed count.
+@export var spacing: float = 0.0
+@export var palette: PackedColorArray = []
+
 ## Optional material override.
 @export var material_override: Material
 

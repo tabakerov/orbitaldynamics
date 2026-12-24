@@ -8,6 +8,7 @@ const BackgroundScatterScene = preload("res://scenes/background_scatter.tscn")
 func _ready() -> void:
 	await _test_main_splits_render_layers()
 	await _test_lensing_and_scatter_are_background_only()
+	_test_stars_have_depth()
 	print("All background layer tests passed!")
 	get_tree().quit()
 
@@ -58,9 +59,41 @@ func _test_main_splits_render_layers() -> void:
 	assert(background_camera.far == chase.far)
 	print("  PASS: distant planets fit in the chase view and both passes switch together")
 
+	if DisplayServer.get_name() != "headless":
+		await _test_distant_star_coverage(rig, viewport)
+
 	get_tree().paused = false
 	main.queue_free()
 	await main.tree_exited
+
+
+## Exercise the actual vertex shader when running the scene with a renderer.
+## Compare against the bare wall so its gradient cannot count as stars.
+func _test_distant_star_coverage(rig: CameraRig, viewport: SubViewport) -> void:
+	var scatter := BackgroundScatterScene.instantiate() as BackgroundScatter
+	add_child(scatter)
+	rig.position = Vector3(-24000, 0, 12226)
+	rig.rotation.y = 2.92
+	for camera in rig.get_cameras():
+		if rig.get_camera() != camera:
+			rig.toggle_camera()
+		scatter.hide()
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var wall := viewport.get_texture().get_image()
+		scatter.show()
+		await RenderingServer.frame_post_draw
+		var stars := viewport.get_texture().get_image()
+		# The top 15% looks above the horizon in the chase camera.
+		for start in [0.0, 0.42, 0.85]:
+			var lit := 0
+			for y in range(int(start * stars.get_height()), int((start + 0.15) * stars.get_height()), 3):
+				for x in range(0, stars.get_width(), 3):
+					if stars.get_pixel(x, y).get_luminance() > wall.get_pixel(x, y).get_luminance() + 0.1:
+						lit += 1
+			assert(lit > 4, "No stars in %s at height %s" % [camera.name, start])
+	scatter.queue_free()
+	print("  PASS: stars cover both views beyond the level, including above the horizon")
 
 
 func _test_lensing_and_scatter_are_background_only() -> void:
@@ -81,14 +114,52 @@ func _test_lensing_and_scatter_are_background_only() -> void:
 	for child in scatter.get_children(true):
 		if child is MultiMeshInstance3D:
 			generated.append(child)
-	assert(generated.size() > 0, "BackgroundScatter should generate instances.")
+	assert(generated.size() == scatter.entries.size(), "One reusable batch per ornament.")
+	assert(not scatter.is_processing(), "Moving the camera should not rebuild the patch.")
 	for mmi in generated:
 		assert(
 			mmi.layers == BackgroundLayer.RENDER_LAYER_MASK,
 			"Scatter instances should live on the background layer only.",
 		)
+		assert(mmi.custom_aabb.has_point(Vector3(-24000, 0, 12226)))
+		var paint := mmi.material_override as ShaderMaterial
+		var patch := Vector2(scatter.volume_size.x, scatter.volume_size.z)
+		assert(paint.get_shader_parameter("patch_size") == patch)
+		var shadow := paint.next_pass as ShaderMaterial
+		assert(shadow.get_shader_parameter("patch_size") == patch)
+		assert(shadow.get_shader_parameter("wall_shadow"))
 	print("  PASS: lensing plane and scatter render on the background layer")
 
 	hole.queue_free()
 	scatter.queue_free()
 	await get_tree().process_frame
+
+
+func _test_stars_have_depth() -> void:
+	var main := MainScene.instantiate()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 132
+	for scene in main.levels:
+		var level := scene.instantiate() as Level
+		var scatter := level.get_node("BackgroundScatter") as BackgroundScatter
+		var nearest := -INF
+		var farthest := INF
+		var stars := false
+		for entry in scatter.entries:
+			if entry.star_points == 5:
+				stars = true
+				assert(entry.spacing > 0 and not entry.palette.is_empty())
+				assert(Clay.star(5, true).get_aabb().size.y > 0.3)
+		assert(stars)
+		# The headless renderer does not store individual MultiMesh transforms.
+		var cells := Vector2i(10, 10)
+		for index in cells.x * cells.y:
+			var pos := scatter._sample_position(rng, index, cells)
+			var center := scatter.transform * pos
+			nearest = maxf(nearest, center.y)
+			farthest = minf(farthest, center.y)
+		assert(nearest < 0 and nearest > -16, "Stars should sit just behind the flight plane.")
+		assert(nearest - farthest > 25, "The camera needs distinct depths for parallax.")
+		level.free()
+	main.free()
+	print("  PASS: rounded stars span multiple depths behind the flight plane")

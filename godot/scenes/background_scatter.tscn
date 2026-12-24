@@ -1,41 +1,43 @@
 [gd_scene format=3 uid="uid://urkxmiew8a77"]
 
 [ext_resource type="Script" uid="uid://dxmx87s6nk4yf" path="res://scripts/background_scatter.gd" id="1"]
-[ext_resource type="Script" uid="uid://dmr01ayvykem6" path="res://scripts/scatter_entry.gd" id="2_jmpol"]
-[ext_resource type="ArrayMesh" uid="uid://0xigqosmblhn" path="res://resources/meshes/Collection/Cylinder.001.obj" id="3_oefpi"]
-[ext_resource type="ArrayMesh" uid="uid://dxt2udonk6jbf" path="res://resources/meshes/Collection/Cylinder.obj" id="4_m31ug"]
-[ext_resource type="ArrayMesh" uid="uid://ca8djyooofxuu" path="res://resources/meshes/Collection/Icosphere.001.obj" id="5_on3wt"]
-[ext_resource type="ArrayMesh" uid="uid://c3223tdk4pqvh" path="res://resources/meshes/Collection/Icosphere.002.obj" id="6_07wcu"]
-[ext_resource type="ArrayMesh" uid="uid://dyfvcgrv3bcod" path="res://resources/meshes/Collection/Icosphere.obj" id="7_ye3bi"]
+[ext_resource type="Script" uid="uid://dmr01ayvykem6" path="res://scripts/scatter_entry.gd" id="2"]
 
-[sub_resource type="Resource" id="Resource_k3igo"]
-script = ExtResource("2_jmpol")
-mesh = ExtResource("3_oefpi")
-count = 30
+[sub_resource type="Resource" id="Stars"]
+script = ExtResource("2")
+star_points = 5
+spacing = 26.0
+scale_min = 1.3
+scale_max = 2.5
 random_rotation_y_only = true
+palette = PackedColorArray(0.92, 0.62, 0.47, 1, 0.95, 0.78, 0.54, 1, 0.68, 0.62, 0.87, 1, 0.52, 0.72, 0.8, 1)
 
-[sub_resource type="Resource" id="Resource_fn6k5"]
-script = ExtResource("2_jmpol")
-mesh = ExtResource("4_m31ug")
-count = 20
+[sub_resource type="Resource" id="Sparkles"]
+script = ExtResource("2")
+star_points = 4
+spacing = 18.0
+scale_min = 0.55
+scale_max = 1.4
 random_rotation_y_only = true
-metadata/_custom_type_script = "uid://dmr01ayvykem6"
+palette = PackedColorArray(0.87, 0.81, 0.75, 1, 0.64, 0.65, 0.85, 1, 0.49, 0.67, 0.77, 1)
 
-[sub_resource type="Resource" id="Resource_mi08n"]
-script = ExtResource("2_jmpol")
-mesh = ExtResource("5_on3wt")
-metadata/_custom_type_script = "uid://dmr01ayvykem6"
+[sub_resource type="SphereMesh" id="Pearl"]
+radius = 1.0
+height = 2.0
+radial_segments = 8
+rings = 4
 
-[sub_resource type="Resource" id="Resource_03dtd"]
-script = ExtResource("2_jmpol")
-mesh = ExtResource("6_07wcu")
-metadata/_custom_type_script = "uid://dmr01ayvykem6"
-
-[sub_resource type="Resource" id="Resource_hkwps"]
-script = ExtResource("2_jmpol")
-mesh = ExtResource("7_ye3bi")
-metadata/_custom_type_script = "uid://dmr01ayvykem6"
+[sub_resource type="Resource" id="Pearls"]
+script = ExtResource("2")
+mesh = SubResource("Pearl")
+spacing = 8.0
+scale_min = 0.12
+scale_max = 0.43
+random_rotation = false
+palette = PackedColorArray(0.51, 0.52, 0.72, 1, 0.7, 0.56, 0.65, 1, 0.93, 0.83, 0.68, 1, 0.38, 0.54, 0.66, 1)
 
 [node name="BackgroundScatter" type="Node3D" unique_id=605665463]
 script = ExtResource("1")
-entries = Array[ExtResource("2_jmpol")]([SubResource("Resource_k3igo"), SubResource("Resource_fn6k5"), SubResource("Resource_mi08n"), SubResource("Resource_03dtd"), SubResource("Resource_hkwps")])
+entries = Array[ExtResource("2")]([SubResource("Stars"), SubResource("Sparkles"), SubResource("Pearls")])
+position = Vector3(0, -29, 0)
+volume_size = Vector3(336, 38, 336)

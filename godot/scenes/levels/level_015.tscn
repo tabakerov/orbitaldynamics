@@ -28,5 +28,3 @@ shadow_enabled = true
 sky_mode = 1
 
 [node name="BackgroundScatter" parent="." instance=ExtResource("5_bg")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -30, -30)
-volume_size = Vector3(300, 50, 200)

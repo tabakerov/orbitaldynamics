@@ -140,5 +140,3 @@ shadow_enabled = true
 sky_mode = 1
 
 [node name="BackgroundScatter" parent="." unique_id=968130141 instance=ExtResource("12_scatter")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -45, 0)
-volume_size = Vector3(600, 50, 600)
