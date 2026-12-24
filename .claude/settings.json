@@ -4,7 +4,6 @@
       "mcp__unreal-engine",
       "Bash(yarn test *)",
       "Bash(aws lambda list-functions*)",
-      "Bash(aws secretsmanager get-secret-value*)",
       "Bash(yarn tsc *)",
       "Bash(glab mr view *)",
       "Bash(aws bedrock-agent list-*)",
