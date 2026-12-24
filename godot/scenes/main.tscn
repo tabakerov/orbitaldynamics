@@ -106,7 +106,7 @@ light_color = Color(1, 0.91, 0.76, 1)
 light_energy = 1.55
 shadow_enabled = true
 shadow_blur = 2.0
-directional_shadow_max_distance = 95.0
+directional_shadow_max_distance = 145.0
 
 [node name="FillLight" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-18, 30, 0)

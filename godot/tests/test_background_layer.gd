@@ -47,12 +47,20 @@ func _test_main_splits_render_layers() -> void:
 	)
 	print("  PASS: main scene splits background and gameplay rendering")
 
+	_check_framing(game_camera, 0.016)
+	assert(background_camera.fov == game_camera.fov)
+	var sun := main.get_node("DirectionalLight3D") as DirectionalLight3D
+	assert(sun.directional_shadow_max_distance > game_camera.global_position.distance_to(rig.global_position))
+
 	# The survival planet starts 220 units off centre. Even at the outer
 	# spawn/despawn distances it should stay in view when facing it.
 	assert(game_camera.far > 2600.0)
 	rig.toggle_camera()
 	await get_tree().process_frame
 	var chase := rig.get_camera()
+	_check_framing(chase, 0.045)
+	assert(background_camera.fov == chase.fov)
+	print("  PASS: both views limit edge stretching and preserve ship scale")
 	for distance in [220.0, 2600.0, 5000.0]:
 		assert(chase.is_position_in_frustum(Vector3.FORWARD * distance))
 	assert(background_camera.global_transform.is_equal_approx(chase.global_transform))
@@ -65,6 +73,23 @@ func _test_main_splits_render_layers() -> void:
 	get_tree().paused = false
 	main.queue_free()
 	await main.tree_exited
+
+
+func _check_framing(camera: Camera3D, expected_scale: float) -> void:
+	var frame := camera.get_viewport().get_visible_rect().size
+	# A small sphere at the side of a 16:9 frame stretches radially by
+	# 1 / cos(angle from the optical axis). Check this even on other displays.
+	var edge := frame * 0.5 + Vector2.RIGHT * frame.y * 8.0 / 9.0
+	var ray := camera.project_ray_normal(edge)
+	var stretch := 1.0 / ray.dot(-camera.global_basis.z)
+	assert(stretch < 1.20, "%s stretches the edge by a factor of %f" % [camera.name, stretch])
+
+	# The rig is at the origin. Measure one world unit beside the ship as
+	# a fraction of screen height, independent of resolution.
+	var ship := camera.unproject_position(Vector3.ZERO)
+	var scale := ship.distance_to(camera.unproject_position(Vector3.RIGHT)) / frame.y
+	assert(absf(scale / expected_scale - 1.0) < 0.08)
+	assert(ship.y / frame.y > 0.60 and ship.y / frame.y < 0.70)
 
 
 ## Exercise the actual vertex shader when running the scene with a renderer.

@@ -28,6 +28,10 @@ void vertex() {
 	mat3 view = mat3(VIEW_MATRIX);
 	mat3 basis = view * mat3(x, up, z) * mat3(MODEL_MATRIX);
 	vec3 origin = view * (-up * radius);
+	// Pull the dome back with the cameras to keep the stars small. One
+	// radius gives a stereographic view from above. Half a radius keeps
+	// the wrap seam above the chase camera's upper edge.
+	origin.z -= clamp(CAMERA_POSITION_WORLD.y, 0.5 * radius, radius);
 	float size = mix(0.12, 1.0, k * 0.5);
 	depth_fade = smoothstep(52.0, 92.0, radius) + 0.32 * (1.0 - size);
 	if (wall_shadow) {
