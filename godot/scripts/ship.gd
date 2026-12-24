@@ -5,13 +5,16 @@ const FUEL_UNIT_MASS: float = 0.02
 ## Below this the tank is considered empty: summing per-module drains leaves
 ## float residue (~1e-16) that must not keep engines "supplied" forever.
 const FUEL_EPSILON: float = 0.001
-## The two engine mounts and the actions that drive them: each side runs off
-## its own analog trigger, and the matching bumper flips that engine into
-## reverse. Mounts absent here (front, rear) carry weapons and auxiliary gear
-## and are activated by their own mount button instead.
+## The engine mounts and the actions that drive them, as [throttle, reverse].
+## Each side runs off its own analog trigger, and the matching bumper flips
+## that engine into reverse. The stern engine is the marching one: the right
+## stick pushed forward is its throttle and it has no reverse — turning the
+## ship's own spine around is what the two side engines are for. Mounts absent
+## here (the nose) carry weapons and are activated by their mount button.
 const ENGINE_CONTROLS: Dictionary = {
 	MountSlot.Binding.LEFT: ["thrust_left", "reverse_left"],
 	MountSlot.Binding.RIGHT: ["thrust_right", "reverse_right"],
+	MountSlot.Binding.REAR: ["thrust_rear", ""],
 }
 
 @export var loadout: ShipLoadout
@@ -22,11 +25,6 @@ signal crashed(crash_position: Vector3)
 
 var fuel: float
 var max_fuel: float
-
-## Symmetric thrust: both engines take the same command, the higher of the two
-## triggers. The ship accelerates without turning, at the price of steering by
-## thrust. Toggled by a button, off by default, and a restart clears it.
-var thrust_locked: bool = false
 
 var _modules: Dictionary = {}
 var _mount_nodes: Dictionary = {}
@@ -121,7 +119,6 @@ func _spawn_mounts_and_modules(hull: HullData) -> void:
 func _physics_process(delta: float) -> void:
 	if _crashed:
 		return
-	_update_thrust_lock()
 	_update_module_inputs()
 	for module: ShipModule in _modules.values():
 		module.physics_tick(delta)
@@ -133,89 +130,51 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_module_inputs() -> void:
-	var side_throttles := _read_side_throttles()
-	var side_reversed := _read_side_reversed()
 	for binding: int in _modules:
 		var module: ShipModule = _modules[binding]
 		var controls: Array = ENGINE_CONTROLS.get(binding, [])
 		if module is EngineModule:
 			var engine := module as EngineModule
 			if controls.is_empty():
-				# An engine swapped onto the front or rear mount at a station
-				# has no trigger of its own, so its mount button is the
-				# throttle — all or nothing, but it spools like any other
-				# engine instead of becoming dead weight.
+				# An engine swapped onto the nose at a station has no throttle
+				# of its own, so its mount button is the throttle — all or
+				# nothing, but it spools like any other engine instead of
+				# becoming dead weight.
 				engine.throttle = 1.0 if _is_mount_pressed(binding) else 0.0
 				engine.reversed = false
 			else:
-				engine.throttle = side_throttles[binding]
-				engine.reversed = side_reversed[binding]
+				engine.throttle = _travel_to_throttle(Input.get_action_strength(controls[0]))
+				engine.reversed = controls[1] != "" and Input.is_action_pressed(controls[1])
 			# Stays active while the trigger is down and while the engine is
 			# still spooling down after it was let go — that residual thrust
 			# is real and has to keep its flame and its fuel bill.
 			engine.active = engine.throttle > 0.0 or engine.intensity > 0.0
 		else:
-			# Front and rear mounts run straight off their own button — there is
-			# no separate intensity trigger any more.
+			# A mount carrying gear rather than an engine runs straight off its
+			# own button — there is no separate intensity trigger any more.
 			module.active = _is_mount_pressed(binding)
 			module.intensity = 1.0 if module.active else 0.0
 
 
-## The symmetric-thrust button is a mode switch, not a hold: one press turns
-## it on, the next turns it off.
-func _update_thrust_lock() -> void:
-	if InputMap.has_action("thrust_lock") and Input.is_action_just_pressed("thrust_lock"):
-		thrust_locked = not thrust_locked
-
-
-## What each side's trigger is asking for, already curved. With symmetric
-## thrust engaged the harder-pulled trigger wins and both sides get its value,
-## so the ship accelerates without any turning moment — the trigger the pilot
-## is not pressing stops mattering.
-func _read_side_throttles() -> Dictionary:
-	var throttles: Dictionary = {}
-	var highest := 0.0
-	for binding: int in ENGINE_CONTROLS:
-		var controls: Array = ENGINE_CONTROLS[binding]
-		var throttle := _trigger_to_throttle(Input.get_action_strength(controls[0]))
-		throttles[binding] = throttle
-		highest = maxf(highest, throttle)
-	if thrust_locked:
-		for binding: int in throttles:
-			throttles[binding] = highest
-	return throttles
-
-
-## Which sides are pushing backwards. Under symmetric thrust either bumper
-## reverses both engines: the mode promises that the two sides always do the
-## same thing, and direction is part of doing the same thing — one nozzle
-## turned around would spin the very ship the pilot locked to stop spinning.
-func _read_side_reversed() -> Dictionary:
-	var reversed: Dictionary = {}
-	var any := false
-	for binding: int in ENGINE_CONTROLS:
-		var controls: Array = ENGINE_CONTROLS[binding]
-		var side_reversed: bool = Input.is_action_pressed(controls[1])
-		reversed[binding] = side_reversed
-		any = any or side_reversed
-	if thrust_locked and any:
-		for binding: int in reversed:
-			reversed[binding] = true
-	return reversed
-
-
-## Squares the trigger's travel before it becomes a thrust command: a light
-## pull gives far less than half power, so most of the trigger's resolution
-## lands at the bottom of the range, where docking and fine correction happen.
-## A full pull is still full thrust, so the keyboard's all-or-nothing is
-## unaffected.
-func _trigger_to_throttle(pull: float) -> float:
-	return pull * pull
+## Squares the travel of a trigger or a stick before it becomes a thrust
+## command: a light pull gives far less than half power, so most of the
+## control's resolution lands at the bottom of the range, where docking and
+## fine correction happen. Full travel is still full thrust, so the keyboard's
+## all-or-nothing is unaffected.
+func _travel_to_throttle(travel: float) -> float:
+	return travel * travel
 
 
 func _is_mount_pressed(binding: int) -> bool:
 	var action := "mount_" + MountSlot.binding_name(binding)
-	return InputMap.has_action(action) and Input.is_action_pressed(action)
+	if InputMap.has_action(action):
+		return Input.is_action_pressed(action)
+	# The side mounts have no button of their own. A station will still put a
+	# tank or a crate there, so that gear runs off its side's throttle — the
+	# control the pilot already associates with that side — rather than
+	# turning into something nothing can switch on.
+	var controls: Array = ENGINE_CONTROLS.get(binding, [])
+	return not controls.is_empty() and Input.is_action_pressed(controls[0])
 
 
 func _apply_engine_forces() -> void:

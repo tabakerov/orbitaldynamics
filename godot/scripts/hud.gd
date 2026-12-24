@@ -295,16 +295,15 @@ class ThrottleGauge:
 	## lever rides that side's trigger; the needle and the bar in the slot
 	## show the thrust the engine actually delivers. The gap between them is
 	## the engine's spool lag, made visible — that is the whole point of the
-	## instrument. Two lamps frame the scale: symmetric thrust above, reverse
-	## below.
+	## instrument. A reverse lamp sits under the scale.
 
-	const GAUGE_SIZE := Vector2(64.0, 300.0)
+	const GAUGE_SIZE := Vector2(64.0, 262.0)
 	const EDGE_MARGIN := 14.0
 
 	const SLOT_CENTER_X := 26.0
 	const SLOT_HALF_WIDTH := 7.0
-	const SLOT_TOP := 62.0
-	const SLOT_BOTTOM := 240.0
+	const SLOT_TOP := 24.0
+	const SLOT_BOTTOM := 202.0
 	const TICK_OUTER_X := 4.0
 	const TICK_MINOR_X := 8.0
 	const TICK_INNER_X := 13.0
@@ -314,10 +313,8 @@ class ThrottleGauge:
 	const NEEDLE_TIP_X := 41.0
 	const NEEDLE_BASE_X := 55.0
 	const NEEDLE_HALF_HEIGHT := 7.0
-	const LOCK_LAMP_CENTER_Y := 24.0
-	const LOCK_LABEL_Y := 46.0
-	const REVERSE_LAMP_CENTER_Y := 264.0
-	const REVERSE_LABEL_Y := 288.0
+	const REVERSE_LAMP_CENTER_Y := 226.0
+	const REVERSE_LABEL_Y := 250.0
 	const LAMP_RADIUS := 9.0
 	const LAMP_LABEL_FONT_SIZE := 11
 
@@ -334,7 +331,6 @@ class ThrottleGauge:
 	const NEEDLE_COLOR := Color(1.0, 0.85, 0.3, 1.0)
 	const NEEDLE_OUTLINE_COLOR := Color(0.1, 0.07, 0.02, 0.9)
 	const REVERSE_ON_COLOR := Color(1.0, 0.42, 0.18, 1.0)
-	const LOCK_ON_COLOR := Color(1.0, 0.85, 0.2, 1.0)
 	const LAMP_RING_COLOR := Color(0.75, 0.45, 0.32, 0.55)
 	const LAMP_LABEL_OFF_COLOR := Color(0.55, 0.44, 0.4, 0.65)
 
@@ -345,7 +341,6 @@ class ThrottleGauge:
 	var _throttle: float = 0.0
 	var _thrust: float = 0.0
 	var _reversed: bool = false
-	var _locked: bool = false
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -365,24 +360,21 @@ class ThrottleGauge:
 			offset_right = EDGE_MARGIN + GAUGE_SIZE.x
 
 	## `throttle` is what the trigger asks for, `thrust` what the engine gives.
-	func set_readings(throttle: float, thrust: float, reversed: bool, locked: bool) -> void:
+	func set_readings(throttle: float, thrust: float, reversed: bool) -> void:
 		if (
 			is_equal_approx(_throttle, throttle)
 			and is_equal_approx(_thrust, thrust)
 			and _reversed == reversed
-			and _locked == locked
 		):
 			return
 		_throttle = throttle
 		_thrust = thrust
 		_reversed = reversed
-		_locked = locked
 		queue_redraw()
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND_COLOR, true)
 		draw_rect(Rect2(Vector2.ZERO, size), BORDER_COLOR, false, 1.5)
-		_draw_lamp(LOCK_LAMP_CENTER_Y, LOCK_LABEL_Y, "LOCKED", _locked, LOCK_ON_COLOR)
 		_draw_scale()
 		_draw_slot()
 		_draw_needle()
@@ -490,6 +482,153 @@ class ThrottleGauge:
 		var a := _x(x_from)
 		var b := _x(x_to)
 		return Rect2(Vector2(minf(a, b), y_from), Vector2(absf(b - a), y_to - y_from))
+
+class MainThrustGauge:
+	extends Control
+
+	## The marching engine's gauge, along the bottom edge under the ship. Same
+	## reading as the side levers — handle for the commanded thrust, needle and
+	## fill for what the nozzle actually gives, and the gap between them is the
+	## spool lag — but laid out horizontally and without a reverse lamp: the
+	## stern engine only ever pushes forward. It borrows the levers' palette so
+	## the three instruments read as one set.
+
+	const GAUGE_SIZE := Vector2(330.0, 62.0)
+	const BOTTOM_MARGIN := 18.0
+
+	const LABEL := "MAIN"
+	const LABEL_X := 13.0
+	const LABEL_BASELINE_Y := 31.0
+	const LABEL_FONT_SIZE := 13
+
+	const SLOT_LEFT := 58.0
+	const SLOT_RIGHT := 314.0
+	const SLOT_CENTER_Y := 26.0
+	const SLOT_HALF_HEIGHT := 7.0
+	const TICK_OUTER_Y := 4.0
+	const TICK_MINOR_Y := 8.0
+	const TICK_INNER_Y := 13.0
+	const HANDLE_TOP := 14.0
+	const HANDLE_BOTTOM := 38.0
+	const HANDLE_HALF_WIDTH := 6.5
+	const NEEDLE_TIP_Y := 41.0
+	const NEEDLE_BASE_Y := 55.0
+	const NEEDLE_HALF_WIDTH := 7.0
+
+	const LABEL_COLOR := Color(0.72, 0.84, 1.0, 0.8)
+
+	var _throttle: float = 0.0
+	var _thrust: float = 0.0
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = GAUGE_SIZE
+		size = GAUGE_SIZE
+		anchor_left = 0.5
+		anchor_right = 0.5
+		anchor_top = 1.0
+		anchor_bottom = 1.0
+		offset_left = -GAUGE_SIZE.x * 0.5
+		offset_right = GAUGE_SIZE.x * 0.5
+		offset_top = -BOTTOM_MARGIN - GAUGE_SIZE.y
+		offset_bottom = -BOTTOM_MARGIN
+
+	## `throttle` is how far the stick is pushed, `thrust` what the engine gives.
+	func set_readings(throttle: float, thrust: float) -> void:
+		if is_equal_approx(_throttle, throttle) and is_equal_approx(_thrust, thrust):
+			return
+		_throttle = throttle
+		_thrust = thrust
+		queue_redraw()
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), ThrottleGauge.BACKGROUND_COLOR, true)
+		draw_rect(Rect2(Vector2.ZERO, size), ThrottleGauge.BORDER_COLOR, false, 1.5)
+		_draw_label()
+		_draw_scale()
+		_draw_slot()
+		_draw_needle()
+		_draw_handle()
+
+	## The one caption on the instrument: with no reverse lamp to place it, the
+	## gauge would otherwise be a nameless bar at the bottom of the screen.
+	func _draw_label() -> void:
+		var font := get_theme_default_font()
+		if not font:
+			return
+		draw_string(
+			font,
+			Vector2(LABEL_X, LABEL_BASELINE_Y),
+			LABEL,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1.0,
+			LABEL_FONT_SIZE,
+			LABEL_COLOR,
+		)
+
+	func _draw_scale() -> void:
+		for step in range(0, 9):
+			var major: bool = step % 2 == 0
+			var x := _value_x(float(step) / 8.0)
+			draw_line(
+				Vector2(x, TICK_OUTER_Y if major else TICK_MINOR_Y),
+				Vector2(x, TICK_INNER_Y),
+				ThrottleGauge.TICK_MAJOR_COLOR if major else ThrottleGauge.TICK_COLOR,
+				2.0 if major else 1.0,
+			)
+
+	func _draw_slot() -> void:
+		draw_rect(
+			Rect2(
+				Vector2(SLOT_LEFT, SLOT_CENTER_Y - SLOT_HALF_HEIGHT),
+				Vector2(SLOT_RIGHT - SLOT_LEFT, SLOT_HALF_HEIGHT * 2.0),
+			),
+			ThrottleGauge.SLOT_COLOR,
+			true,
+		)
+		var thrust_x := _value_x(_thrust)
+		if thrust_x > SLOT_LEFT:
+			draw_rect(
+				Rect2(
+					Vector2(SLOT_LEFT, SLOT_CENTER_Y - SLOT_HALF_HEIGHT + 2.0),
+					Vector2(thrust_x - SLOT_LEFT, (SLOT_HALF_HEIGHT - 2.0) * 2.0),
+				),
+				ThrottleGauge.FILL_FORWARD_COLOR,
+				true,
+			)
+
+	## Arrow under the slot pointing up at it: actual thrust, the value the
+	## pilot flies by.
+	func _draw_needle() -> void:
+		var x := _value_x(_thrust)
+		var points := PackedVector2Array([
+			Vector2(x, NEEDLE_TIP_Y),
+			Vector2(x - NEEDLE_HALF_WIDTH, NEEDLE_BASE_Y),
+			Vector2(x + NEEDLE_HALF_WIDTH, NEEDLE_BASE_Y),
+		])
+		draw_colored_polygon(points, ThrottleGauge.NEEDLE_COLOR)
+		var outline := PackedVector2Array(points)
+		outline.append(points[0])
+		draw_polyline(outline, ThrottleGauge.NEEDLE_OUTLINE_COLOR, 1.5, true)
+
+	## The lever itself: sits exactly where the stick is pushed.
+	func _draw_handle() -> void:
+		var x := _value_x(_throttle)
+		var rect := Rect2(
+			Vector2(x - HANDLE_HALF_WIDTH, HANDLE_TOP),
+			Vector2(HANDLE_HALF_WIDTH * 2.0, HANDLE_BOTTOM - HANDLE_TOP),
+		)
+		draw_rect(rect, ThrottleGauge.HANDLE_COLOR, true)
+		draw_rect(rect, ThrottleGauge.HANDLE_OUTLINE_COLOR, false, 1.5)
+		draw_line(
+			Vector2(x, rect.position.y + 3.0),
+			Vector2(x, rect.end.y - 3.0),
+			ThrottleGauge.HANDLE_GRIP_COLOR,
+			1.5,
+		)
+
+	func _value_x(value: float) -> float:
+		return SLOT_LEFT + clampf(value, 0.0, 1.0) * (SLOT_RIGHT - SLOT_LEFT)
 
 class CollectibleLegend:
 	extends VBoxContainer
@@ -700,6 +839,7 @@ var _minimap: Minimap
 var _legend: CollectibleLegend
 var _throttle_left: ThrottleGauge
 var _throttle_right: ThrottleGauge
+var _main_thrust: MainThrustGauge
 var _dock_prompt: Label
 var _stranded_prompt: VBoxContainer
 var _score_label: Label
@@ -740,6 +880,12 @@ func _ready() -> void:
 	_throttle_right.z_index = 5
 	_throttle_right.visible = false
 	add_child(_throttle_right)
+
+	_main_thrust = MainThrustGauge.new()
+	_main_thrust.name = "MainThrust"
+	_main_thrust.z_index = 5
+	_main_thrust.visible = false
+	add_child(_main_thrust)
 
 	_dock_prompt = Label.new()
 	_dock_prompt.name = "DockPrompt"
@@ -959,6 +1105,7 @@ func _process(_delta: float) -> void:
 func _update_throttle_gauges() -> void:
 	_update_throttle_gauge(_throttle_left, MountSlot.Binding.LEFT)
 	_update_throttle_gauge(_throttle_right, MountSlot.Binding.RIGHT)
+	_update_main_thrust_gauge()
 
 
 ## A lever only exists for a side that actually carries an engine, so the
@@ -972,9 +1119,22 @@ func _update_throttle_gauge(gauge: ThrottleGauge, binding: int) -> void:
 	var engine := _ship.get_engine_module(binding)
 	gauge.visible = engine != null
 	if engine:
-		gauge.set_readings(
-			engine.throttle, engine.get_thrust_ratio(), engine.reversed, _ship.thrust_locked
-		)
+		gauge.set_readings(engine.throttle, engine.get_thrust_ratio(), engine.reversed)
+
+
+## The stern gauge appears only while the stern carries an engine: that mount
+## is also the ship's slot for a tank or a crate, and it can be swapped at a
+## station mid-level.
+func _update_main_thrust_gauge() -> void:
+	if not _main_thrust:
+		return
+	if not _ship or not is_instance_valid(_ship):
+		_main_thrust.visible = false
+		return
+	var engine := _ship.get_engine_module(MountSlot.Binding.REAR)
+	_main_thrust.visible = engine != null
+	if engine:
+		_main_thrust.set_readings(engine.throttle, engine.get_thrust_ratio())
 
 
 func _on_fuel_changed(current: float, maximum: float) -> void:

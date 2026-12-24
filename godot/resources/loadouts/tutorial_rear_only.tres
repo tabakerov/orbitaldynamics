@@ -8,5 +8,4 @@
 script = ExtResource("1")
 hull = ExtResource("2")
 starting_internal_fuel = 10.0
-left_module = ExtResource("3")
-right_module = ExtResource("3")
+rear_module = ExtResource("3")

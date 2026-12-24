@@ -1,10 +1,11 @@
 extends Node
 
-## The ship flies on two side engines: left trigger drives the left one, right
-## trigger the right one, and the matching bumper flips that engine's thrust.
-## The trigger's travel, squared, is the thrust the pilot asks for; the engine
-## reaches it with a spool delay. Front and rear mounts keep the
-## hold-the-button activation.
+## The ship flies on three engines: the left trigger drives the left one, the
+## right trigger the right one, and the matching bumper flips that side's
+## thrust. The stern engine is the marching one — the right stick pushed
+## forward is its throttle, and it has no reverse. Travel, squared, is the
+## thrust the pilot asks for; the engine reaches it with a spool delay. The
+## nose mount keeps the hold-the-button activation.
 
 const ShipScene = preload("res://scenes/ship.tscn")
 const HudScene = preload("res://scenes/hud.tscn")
@@ -12,6 +13,7 @@ const DefaultLoadout = preload("res://resources/loadouts/default.tres")
 const RectangularHull = preload("res://resources/hulls/rectangular.tres")
 const StandardEngine = preload("res://resources/engines/engine_standard.tres")
 const RocketWeapon = preload("res://resources/weapons/weapon_rockets.tres")
+const BasicTank = preload("res://resources/fuel_tanks/tank_basic.tres")
 
 
 func _ready() -> void:
@@ -20,8 +22,10 @@ func _ready() -> void:
 	_test_small_throttle_changes_lag_as_much_as_big_ones()
 	_test_trigger_travel_is_squared()
 	_test_bumper_reverses_only_its_own_engine()
-	await _test_symmetric_thrust_lock_levels_both_engines()
+	_test_right_stick_drives_the_main_engine()
 	_test_front_mount_module_runs_off_its_button()
+	_test_an_engine_without_a_throttle_runs_off_its_mount_button()
+	_test_gear_on_a_side_mount_runs_off_that_sides_throttle()
 	_test_throttle_gauges_mirror_the_engines()
 	print("All ship control tests passed!")
 	get_tree().quit()
@@ -35,8 +39,10 @@ func _test_each_trigger_drives_only_its_own_engine() -> void:
 
 	var left := ship._modules[MountSlot.Binding.LEFT] as EngineModule
 	var right := ship._modules[MountSlot.Binding.RIGHT] as EngineModule
+	var rear := ship._modules[MountSlot.Binding.REAR] as EngineModule
 	assert(left.active and is_equal_approx(left.throttle, 1.0), "Left trigger should run the left engine.")
 	assert(not right.active, "Left trigger must not touch the right engine.")
+	assert(not rear.active, "A side trigger must not touch the marching engine.")
 
 	_release("thrust_left")
 	_press("thrust_right")
@@ -202,65 +208,46 @@ func _test_bumper_reverses_only_its_own_engine() -> void:
 	ship.queue_free()
 
 
-func _test_symmetric_thrust_lock_levels_both_engines() -> void:
+## The stern engine is the one that just pushes: the right stick meters it the
+## same way the triggers meter the sides, but no bumper can turn it around.
+func _test_right_stick_drives_the_main_engine() -> void:
 	var ship := _spawn_ship(DefaultLoadout)
+	var rear := ship._modules[MountSlot.Binding.REAR] as EngineModule
 	var left := ship._modules[MountSlot.Binding.LEFT] as EngineModule
-	var right := ship._modules[MountSlot.Binding.RIGHT] as EngineModule
-	assert(not ship.thrust_locked, "The lock is off until the pilot asks for it.")
 
-	_press("thrust_left", 1.0)
-	_press("thrust_right", 0.5)
+	_press("thrust_rear", 0.5)
 	ship._update_module_inputs()
 	assert(
-		is_equal_approx(left.throttle, 1.0) and is_equal_approx(right.throttle, 0.25),
-		"Unlocked, each side answers only to its own trigger.",
+		is_equal_approx(rear.throttle, 0.25),
+		"The stick's travel is squared like a trigger's, got %f" % rear.throttle,
 	)
+	assert(rear.active, "Pushing the stick forward should run the marching engine.")
+	assert(is_zero_approx(left.throttle), "The stick must not touch the side engines.")
 
-	# The button is a mode switch: it toggles on press and stays put when let go.
-	_press("thrust_lock")
-	ship._update_thrust_lock()
-	assert(ship.thrust_locked, "The button should engage the lock.")
-	_release("thrust_lock")
-	await get_tree().process_frame
-	ship._update_thrust_lock()
-	assert(ship.thrust_locked, "Letting the button go must not disengage it — it is a mode.")
-
-	ship._update_module_inputs()
+	_spool_up(ship)
+	# The stern nozzle points aft, so the engine pushes the ship forward (-Z),
+	# and through the hull's centreline it adds no turning moment.
+	var thrust := rear.get_thrust_vector()
+	assert(thrust.z < 0.0, "The marching engine should push the ship forward, got %s" % thrust)
 	assert(
-		is_equal_approx(left.throttle, 1.0) and is_equal_approx(right.throttle, 1.0),
-		"Locked, the harder-pulled trigger drives both sides, got %f / %f"
-			% [left.throttle, right.throttle],
+		is_equal_approx(thrust.length(), 25.0),
+		"Half the stick should give a quarter of the rated 100 thrust, got %f" % thrust.length(),
 	)
 
-	# Direction is levelled too: one bumper turns both engines around, so the
-	# locked ship backs up straight instead of spinning.
+	# Neither bumper reaches it: reverse belongs to the two side engines.
+	_press("reverse_left")
 	_press("reverse_right")
 	ship._update_module_inputs()
 	_spool_up(ship)
-	assert(left.reversed and right.reversed, "Either bumper should reverse both engines under the lock.")
-	assert(
-		left.get_thrust_vector().is_equal_approx(right.get_thrust_vector()),
-		"Both engines should push the same way, just as hard, got %s vs %s"
-			% [left.get_thrust_vector(), right.get_thrust_vector()],
-	)
+	assert(not rear.reversed, "No bumper should put the marching engine into reverse.")
+	assert(rear.get_thrust_vector().z < 0.0, "It should still push the ship forward.")
 
-	# Releasing the harder trigger hands the lock over to the other one.
-	_release("thrust_left")
+	_release("thrust_rear")
 	ship._update_module_inputs()
-	assert(
-		is_equal_approx(left.throttle, 0.25) and is_equal_approx(right.throttle, 0.25),
-		"With the strongest trigger let go, both sides fall to what is left.",
-	)
+	assert(is_zero_approx(rear.throttle), "Letting the stick go should drop the command to zero.")
+	print("  PASS: the right stick drives the main engine")
 
-	_press("thrust_lock")
-	ship._update_thrust_lock()
-	assert(not ship.thrust_locked, "A second press should switch the lock back off.")
-	ship._update_module_inputs()
-	assert(is_zero_approx(left.throttle), "Unlocked again, an untouched trigger means no thrust.")
-	print("  PASS: symmetric thrust lock levels both engines")
-
-	_release("thrust_lock")
-	_release("thrust_right")
+	_release("reverse_left")
 	_release("reverse_right")
 	ship.queue_free()
 
@@ -289,27 +276,70 @@ func _test_front_mount_module_runs_off_its_button() -> void:
 	_release("mount_front")
 	ship._update_module_inputs()
 	assert(not weapon.active, "Releasing the button should switch the gun off.")
-
-	# An engine bolted to a mount without a trigger still behaves like an
-	# engine: its button is a full-throttle command, and it spools up to it.
-	var rear := ship._modules[MountSlot.Binding.REAR] as EngineModule
-	_press("mount_rear")
-	ship._update_module_inputs()
-	assert(is_equal_approx(rear.throttle, 1.0), "The mount button should command full thrust.")
-	assert(is_zero_approx(rear.intensity), "Even here the engine spools up rather than jumping.")
-	_spool_up(ship)
-	assert(
-		is_equal_approx(rear.get_thrust_vector().length(), 100.0),
-		"Spooled up, the rear engine should give its full rated thrust.",
-	)
 	print("  PASS: front mount module runs off its own button")
 
-	_release("mount_rear")
+	ship.queue_free()
+
+
+## Every mount but the nose has a throttle of its own. An engine swapped onto
+## the nose at a station still behaves like an engine: its mount button is a
+## full-throttle command, and it spools up to it instead of becoming ballast.
+func _test_an_engine_without_a_throttle_runs_off_its_mount_button() -> void:
+	var loadout := ShipLoadout.new()
+	loadout.hull = RectangularHull
+	loadout.starting_internal_fuel = 100.0
+	loadout.front_module = StandardEngine
+	loadout.left_module = StandardEngine
+	loadout.right_module = StandardEngine
+	var ship := _spawn_ship(loadout)
+
+	var front := ship._modules[MountSlot.Binding.FRONT] as EngineModule
+	_press("mount_front")
+	ship._update_module_inputs()
+	assert(is_equal_approx(front.throttle, 1.0), "The mount button should command full thrust.")
+	assert(is_zero_approx(front.intensity), "Even here the engine spools up rather than jumping.")
+	_spool_up(ship)
+	assert(
+		is_equal_approx(front.get_thrust_vector().length(), 100.0),
+		"Spooled up, the nose engine should give its full rated thrust.",
+	)
+	print("  PASS: an engine without a throttle runs off its mount button")
+
+	_release("mount_front")
 	ship.queue_free()
 
 
 ## The HUD levers are the pilot's only view of the spool lag, so they have to
 ## show the commanded and the delivered thrust as two separate readings.
+## A station will put a tank on a side mount, and the side mounts have no
+## button of their own — so the tank pumps on that side's throttle. Without
+## this it could never be switched on at all.
+func _test_gear_on_a_side_mount_runs_off_that_sides_throttle() -> void:
+	var ship := _spawn_ship(DefaultLoadout)
+	ship.apply_loadout_change(MountSlot.Binding.LEFT, BasicTank)
+	var tank := ship._modules[MountSlot.Binding.LEFT] as ExternalFuelTankModule
+	assert(tank != null, "The left mount should carry the tank.")
+
+	ship._update_module_inputs()
+	assert(not tank.active, "The tank should stay idle with nothing pressed.")
+
+	_press("thrust_right")
+	ship._update_module_inputs()
+	assert(not tank.active, "The other side's throttle must not run the left tank.")
+	_release("thrust_right")
+
+	_press("thrust_left")
+	ship._update_module_inputs()
+	assert(
+		tank.active and tank.get_potential_fuel_intake(1.0) > 0.0,
+		"The left throttle should set a tank on the left mount pumping.",
+	)
+	print("  PASS: gear on a side mount runs off that side's throttle")
+
+	_release("thrust_left")
+	ship.queue_free()
+
+
 func _test_throttle_gauges_mirror_the_engines() -> void:
 	var ship := _spawn_ship(DefaultLoadout)
 	var hud = HudScene.instantiate()
@@ -318,7 +348,9 @@ func _test_throttle_gauges_mirror_the_engines() -> void:
 
 	var left_gauge = hud.get_node("ThrottleLeft")
 	var right_gauge = hud.get_node("ThrottleRight")
+	var main_gauge = hud.get_node("MainThrust")
 	assert(left_gauge.visible and right_gauge.visible, "Both side engines should get a lever.")
+	assert(main_gauge.visible, "The marching engine should get its own gauge.")
 	assert(right_gauge.mirrored, "The right lever is mirrored so its scale stays at the screen edge.")
 
 	_press("thrust_left", 0.5)
@@ -336,18 +368,29 @@ func _test_throttle_gauges_mirror_the_engines() -> void:
 	hud._update_throttle_gauges()
 	assert(is_equal_approx(left_gauge._thrust, 0.25), "The needle should catch up with the lever.")
 	assert(is_zero_approx(right_gauge._throttle), "The other side's lever should not move.")
+	assert(is_zero_approx(main_gauge._throttle), "The stern gauge should not move either.")
 
-	# Symmetric thrust is a ship-wide mode, so both levers light their lamp.
-	assert(not left_gauge._locked and not right_gauge._locked, "The lock lamp is dark by default.")
-	ship.thrust_locked = true
+	# The stern gauge reads the stick the same way, and has no reverse to show.
+	_press("thrust_rear", 1.0)
 	ship._update_module_inputs()
+	_spool_up(ship)
 	hud._update_throttle_gauges()
-	assert(left_gauge._locked and right_gauge._locked, "Both levers should light LOCKED together.")
-	ship.thrust_locked = false
+	assert(
+		is_equal_approx(main_gauge._throttle, 1.0) and is_equal_approx(main_gauge._thrust, 1.0),
+		"The stern gauge should follow the marching engine, got %f / %f"
+			% [main_gauge._throttle, main_gauge._thrust],
+	)
+	_release("thrust_rear")
 
 	ship.apply_loadout_change(MountSlot.Binding.RIGHT, null)
 	hud._update_throttle_gauges()
 	assert(not right_gauge.visible, "A side left without an engine should hide its lever.")
+
+	# The stern mount is also the tank and cargo slot, so its gauge has to go
+	# away when the engine does.
+	ship.apply_loadout_change(MountSlot.Binding.REAR, null)
+	hud._update_throttle_gauges()
+	assert(not main_gauge.visible, "A stern without an engine should hide the main gauge.")
 	print("  PASS: throttle gauges mirror the engines")
 
 	_release("thrust_left")
