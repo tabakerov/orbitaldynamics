@@ -31,6 +31,7 @@ var _help_label: Label
 
 
 func _ready() -> void:
+	theme = FlightTheme.get_theme()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false

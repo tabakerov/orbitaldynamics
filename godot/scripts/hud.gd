@@ -79,9 +79,9 @@ class TargetIndicator:
 class Minimap:
 	extends Control
 
-	const MAP_SIZE := Vector2(368.0, 368.0)
-	const MAP_MARGIN := 18.0
-	const MAP_PADDING := 18.0
+	const MAP_SIZE := Vector2(288.0, 288.0)
+	const MAP_MARGIN := 28.0
+	const MAP_PADDING := 30.0
 	const WORLD_PADDING := 35.0
 	const MIN_WORLD_EXTENT := 80.0
 	const BACKGROUND_COLOR := Color(0.015, 0.025, 0.055, 0.72)
@@ -102,9 +102,12 @@ class Minimap:
 
 	var level: Level
 	var ship: Ship
+	var _refresh_elapsed: float = 0.0
+	var _panel_style: StyleBoxFlat
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_panel_style = FlightTheme.panel(Color(FlightTheme.INK, 0.9))
 		custom_minimum_size = MAP_SIZE
 		size = MAP_SIZE
 		set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -119,14 +122,19 @@ class Minimap:
 		visible = level != null and ship != null
 		queue_redraw()
 
-	func _process(_delta: float) -> void:
-		if visible:
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree() or get_tree().paused:
+			return
+		_refresh_elapsed += delta
+		if _refresh_elapsed >= 0.1:
+			_refresh_elapsed = fmod(_refresh_elapsed, 0.1)
 			queue_redraw()
 
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND_COLOR, true)
+		draw_style_box(_panel_style, Rect2(Vector2.ZERO, size))
 		_draw_grid()
-		draw_rect(Rect2(Vector2.ZERO, size), BORDER_COLOR, false, 1.5)
+		draw_string(get_theme_default_font(), Vector2(16, 23), "РАДАР / ЛОКАЛЬНЫЙ СЕКТОР", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, FlightTheme.MUTED)
+		draw_line(Vector2(16, 32), Vector2(size.x - 16, 32), FlightTheme.LINE)
 
 		if not level or not is_instance_valid(level) or not ship or not is_instance_valid(ship):
 			return
@@ -644,6 +652,7 @@ class CollectibleLegend:
 	const SPIN_SPEED := 1.1
 	const TILT := 0.45
 	const FLAT_TILT := 1.2
+	const FLAT_THICKNESS_RATIO := 0.4
 
 	## One descriptor per collectible type; label colors match the minimap
 	## dot colors so the legend doubles as a map key.
@@ -705,6 +714,8 @@ class CollectibleLegend:
 		offset_bottom = offset_top + min_size.y
 
 	func _process(delta: float) -> void:
+		if not is_visible_in_tree() or get_tree().paused:
+			return
 		for visual in _icon_visuals:
 			visual.rotate_y(delta * SPIN_SPEED)
 
@@ -754,7 +765,7 @@ class CollectibleLegend:
 		var viewport := SubViewport.new()
 		viewport.transparent_bg = true
 		viewport.own_world_3d = true
-		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 		container.add_child(viewport)
 
 		var camera := Camera3D.new()
@@ -798,8 +809,10 @@ class CollectibleLegend:
 			visual.scale *= 1.6 / max_dim
 		visual.position = -aabb.get_center() * visual.scale
 		# Flat meshes (the star) sit in the XZ plane and need a much
-		# steeper tilt to face the icon camera.
-		visual.rotation.x = TILT if effective.y > 0.01 else FLAT_TILT
+		# steeper tilt to face the icon camera. The star is a low gem now,
+		# not a sheet, so "flat" means thin next to its span, not zero-thick.
+		var span := maxf(effective.x, effective.z)
+		visual.rotation.x = FLAT_TILT if effective.y < span * FLAT_THICKNESS_RATIO else TILT
 
 	## Merged AABB of every mesh under the visual, in the visual's own space
 	## (child transforms applied, the visual's own transform excluded).
@@ -846,6 +859,9 @@ var _score_label: Label
 var _cheat_label: Label
 var _camera_hint: Label
 var _ammo_label: Label
+var _telemetry_label: Label
+var _telemetry_elapsed: float = 0.0
+var _fuel_fill: StyleBoxFlat
 var _score_tracker: ScoreTracker
 var _ammo_weapons: Array[WeaponModule] = []
 
@@ -854,6 +870,8 @@ var _ammo_weapons: Array[WeaponModule] = []
 
 
 func _ready() -> void:
+	theme = FlightTheme.get_theme()
+	_setup_instrument_panel()
 	_target_indicator = TargetIndicator.new()
 	_target_indicator.name = "TargetIndicator"
 	_target_indicator.visible = false
@@ -912,8 +930,8 @@ func _ready() -> void:
 	_score_label = Label.new()
 	_score_label.name = "ScoreLabel"
 	_score_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_score_label.offset_left = 18.0
-	_score_label.offset_top = 12.0
+	_score_label.offset_left = 28.0
+	_score_label.offset_top = 74.0
 	_score_label.offset_right = 340.0
 	_score_label.offset_bottom = 56.0
 	_score_label.add_theme_font_size_override("font_size", 30)
@@ -951,7 +969,7 @@ func _ready() -> void:
 	_camera_hint.offset_top = -46.0
 	_camera_hint.offset_right = -18.0
 	_camera_hint.offset_bottom = -14.0
-	_camera_hint.text = "C · RB — смена камеры"
+	_camera_hint.text = "C · R3 — смена камеры"
 	_camera_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_camera_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_camera_hint.add_theme_font_size_override("font_size", 16)
@@ -965,10 +983,11 @@ func _ready() -> void:
 	_ammo_label = Label.new()
 	_ammo_label.name = "AmmoLabel"
 	# Sits just above the fuel readout (FuelLabel spans anchors 0.88–0.92).
-	_ammo_label.anchor_left = 0.02
-	_ammo_label.anchor_top = 0.83
-	_ammo_label.anchor_right = 0.3
-	_ammo_label.anchor_bottom = 0.88
+	_ammo_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_ammo_label.offset_left = 50
+	_ammo_label.offset_right = 410
+	_ammo_label.offset_top = -172
+	_ammo_label.offset_bottom = -140
 	_ammo_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_ammo_label.add_theme_font_size_override("font_size", 22)
 	_ammo_label.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 1.0))
@@ -1120,7 +1139,13 @@ func _on_cheats_changed(cheats_enabled: bool) -> void:
 	_cheat_label.visible = cheats_enabled
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not is_visible_in_tree() or get_tree().paused:
+		return
+	_telemetry_elapsed += delta
+	if _telemetry_elapsed >= 0.1 and is_instance_valid(_ship):
+		_telemetry_elapsed = 0.0
+		_telemetry_label.text = "ПОЛЁТ   /   %.1f м/с" % _ship.linear_velocity.length()
 	_update_target_indicator()
 	_update_throttle_gauges()
 
@@ -1161,9 +1186,13 @@ func _update_main_thrust_gauge() -> void:
 
 
 func _on_fuel_changed(current: float, maximum: float) -> void:
-	_fuel_bar.max_value = maximum
-	_fuel_bar.value = current
-	_fuel_label.text = "Fuel: %d%%" % roundi(current / maximum * 100.0)
+	var ratio := clampf(current / maximum, 0.0, 1.0) if maximum > 0.0 else 0.0
+	_fuel_bar.max_value = maxf(maximum, 0.001)
+	_fuel_bar.value = clampf(current, 0.0, _fuel_bar.max_value)
+	_fuel_label.text = "ТОПЛИВО   /   %03d%%" % roundi(ratio * 100.0)
+	var color := FlightTheme.AMBER if ratio <= 0.2 else FlightTheme.CYAN
+	_fuel_fill.bg_color = color
+	_fuel_fill.border_color = color
 
 
 func _update_target_indicator() -> void:
@@ -1213,3 +1242,33 @@ func _update_target_indicator() -> void:
 		range_from_ship = _ship.global_position.distance_to(target_position)
 	_target_indicator.set_reading(direction.angle(), range_from_ship)
 	_target_indicator.visible = true
+
+
+func _setup_instrument_panel() -> void:
+	var panel := Panel.new()
+	panel.name = "FuelPanel"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	panel.offset_left = 28
+	panel.offset_right = 440
+	panel.offset_top = -138
+	panel.offset_bottom = -28
+	add_child(panel)
+	move_child(panel, 0)
+	_fuel_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_fuel_bar.offset_left = 50
+	_fuel_bar.offset_right = 418
+	_fuel_bar.offset_top = -65
+	_fuel_bar.offset_bottom = -48
+	_fuel_fill = FlightTheme.gauge_style(FlightTheme.CYAN, FlightTheme.CYAN)
+	_fuel_bar.add_theme_stylebox_override("fill", _fuel_fill)
+	_fuel_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fuel_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_fuel_label.offset_left = 50
+	_fuel_label.offset_right = 418
+	_fuel_label.offset_top = -113
+	_fuel_label.offset_bottom = -75
+	_fuel_label.add_theme_font_size_override("font_size", 21)
+	_telemetry_label = FlightTheme.label("ПОЛЁТ   /   0.0 м/с", 20, FlightTheme.CYAN)
+	_telemetry_label.position = Vector2(28, 28)
+	add_child(_telemetry_label)

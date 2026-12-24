@@ -306,6 +306,7 @@ func _setup_intro_overlay() -> void:
 	_intro_overlay.visible = false
 	_intro_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_intro_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_intro_overlay.theme = FlightTheme.get_theme()
 	$MenuLayer.add_child(_intro_overlay)
 
 	var background := ColorRect.new()
@@ -352,6 +353,7 @@ func _setup_crash_overlay() -> void:
 	_crash_overlay.visible = false
 	_crash_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_crash_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_crash_overlay.theme = FlightTheme.get_theme()
 	$MenuLayer.add_child(_crash_overlay)
 
 	var background := ColorRect.new()
@@ -417,6 +419,7 @@ func _setup_completion_overlay() -> void:
 	_completion_overlay.visible = false
 	_completion_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_completion_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_completion_overlay.theme = FlightTheme.get_theme()
 	$MenuLayer.add_child(_completion_overlay)
 
 	var background := ColorRect.new()
