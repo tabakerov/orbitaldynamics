@@ -183,91 +183,114 @@ func _on_stranded_changed(stranded: bool) -> void:
 		_hud.hide_stranded_prompt()
 
 
+## Pad A is not part of the built-in ui_accept, so a focused Button ignores
+## it; this presses the button on the pad's behalf. Enter and Space are left
+## to the Button, which handles ui_accept itself — pressing it from here as
+## well fired every button twice, once on the key press and once on the
+## release, and a single Enter skipped a whole intro message.
 func _process(_delta: float) -> void:
-	if _is_menu_accept_just_pressed():
-		var focused := get_viewport().gui_get_focus_owner()
-		if (
-			_intro_overlay
-			and _intro_overlay.visible
-			and _intro_continue_btn.visible
-			and focused == _intro_continue_btn
-		):
-			focused.emit_signal("pressed")
-			get_viewport().set_input_as_handled()
-		elif _crash_overlay and _crash_overlay.visible and (focused == _crash_restart_btn or focused == _crash_menu_btn):
-			focused.emit_signal("pressed")
-			get_viewport().set_input_as_handled()
-		elif (
-			_completion_overlay
-			and _completion_overlay.visible
-			and (focused == _completion_next_btn or focused == _completion_menu_btn)
-		):
-			focused.emit_signal("pressed")
-			get_viewport().set_input_as_handled()
+	if not _is_action_just_pressed("menu_accept"):
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	if (
+		_intro_overlay
+		and _intro_overlay.visible
+		and _intro_continue_btn.visible
+		and focused == _intro_continue_btn
+	):
+		focused.emit_signal("pressed")
+	elif _crash_overlay and _crash_overlay.visible and (focused == _crash_restart_btn or focused == _crash_menu_btn):
+		focused.emit_signal("pressed")
+	elif (
+		_completion_overlay
+		and _completion_overlay.visible
+		and (focused == _completion_next_btn or focused == _completion_menu_btn)
+	):
+		focused.emit_signal("pressed")
 
 
-func _unhandled_input(_event: InputEvent) -> void:
+func _is_action_just_pressed(action_name: StringName) -> bool:
+	return InputMap.has_action(action_name) and Input.is_action_just_pressed(action_name)
+
+
+## Every check asks the event itself what it is. Input.is_action_just_pressed()
+## stays true for the whole frame, so a second event arriving in that frame —
+## stick noise, a trigger still travelling — would run the same branch again:
+## the pause menu opening and closing in one go, the camera toggling back.
+func _unhandled_input(event: InputEvent) -> void:
 	if _modifier_screen and _modifier_screen.is_open():
 		return
 
 	if _intro_overlay and _intro_overlay.visible:
-		if _is_menu_cancel_just_pressed():
+		if _is_menu_cancel(event):
 			_show_menu()
 			get_viewport().set_input_as_handled()
 		return
 
 	if _crash_overlay and _crash_overlay.visible:
-		if Input.is_action_just_pressed("restart"):
+		if _is_pressed(event, "restart"):
 			_on_crash_restart_requested()
 			get_viewport().set_input_as_handled()
-		elif _is_menu_cancel_just_pressed():
+		elif _is_menu_cancel(event):
 			_on_crash_menu_requested()
 			get_viewport().set_input_as_handled()
 		return
 
 	if _completion_overlay and _completion_overlay.visible:
-		if _is_menu_cancel_just_pressed():
+		if _is_menu_cancel(event):
 			_on_completion_menu_requested()
 			get_viewport().set_input_as_handled()
 		return
 
-	if Input.is_action_just_pressed("station_dock") and _current_station and not _level_select.visible:
+	if _is_pressed(event, "station_dock") and _current_station and not _level_select.visible:
 		_open_modifier_screen()
 		get_viewport().set_input_as_handled()
 		return
 
-	if Input.is_action_just_pressed("camera_toggle") and _current_level and not _level_select.visible:
+	if _is_pressed(event, "camera_toggle") and _current_level and not _level_select.visible:
 		_camera_rig.toggle_camera()
 		_hud.set_camera(_camera_rig.get_camera())
 		get_viewport().set_input_as_handled()
 		return
 
-	if Input.is_action_just_pressed("restart"):
+	if _is_pressed(event, "restart"):
 		if _level_select.visible:
 			return
 		_load_level(_level_index)
+		get_viewport().set_input_as_handled()
+		return
+
 	if _level_select.visible:
-		if _is_menu_cancel_just_pressed() or _is_pause_menu_just_pressed():
+		if _is_menu_cancel(event) or _is_pause_menu(event):
 			if _current_level:
-				_hide_menu()
-	elif _is_pause_menu_just_pressed():
+				_resume_level()
+				get_viewport().set_input_as_handled()
+	elif _is_pause_menu(event):
 		_show_menu()
+		get_viewport().set_input_as_handled()
 
 
-func _is_menu_accept_just_pressed() -> bool:
-	return Input.is_action_just_pressed("ui_accept") or _is_action_just_pressed("menu_accept")
+## Closes the pause menu and hands the level back to the player.
+func _resume_level() -> void:
+	_hide_menu()
+	# Opening the menu cancels the delayed crash prompt. If the ship was
+	# already wrecked, resuming must bring the prompt back — otherwise the
+	# player is left looking at a dead ship with nothing telling them what to do.
+	var ship := _current_level.get_ship() if _current_level else null
+	if ship and ship.is_crashed():
+		_show_crash_overlay()
 
 
-func _is_menu_cancel_just_pressed() -> bool:
-	return Input.is_action_just_pressed("ui_cancel") or _is_action_just_pressed("menu_cancel")
+func _is_menu_cancel(event: InputEvent) -> bool:
+	return _is_pressed(event, "ui_cancel") or _is_pressed(event, "menu_cancel")
 
 
-func _is_pause_menu_just_pressed() -> bool:
-	return Input.is_action_just_pressed("ui_cancel") or _is_action_just_pressed("pause_menu")
+func _is_pause_menu(event: InputEvent) -> bool:
+	return _is_pressed(event, "ui_cancel") or _is_pressed(event, "pause_menu")
 
 
-func _is_action_just_pressed(action_name: StringName) -> bool:
-	return InputMap.has_action(action_name) and Input.is_action_just_pressed(action_name)
+func _is_pressed(event: InputEvent, action_name: StringName) -> bool:
+	return InputMap.has_action(action_name) and event.is_action_pressed(action_name)
 
 
 func _setup_intro_overlay() -> void:

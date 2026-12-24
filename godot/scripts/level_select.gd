@@ -48,21 +48,16 @@ func show_menu(has_active_level: bool) -> void:
 		_buttons[0].call_deferred("grab_focus")
 
 
+## Pad A is not part of the built-in ui_accept, so a focused Button ignores
+## it; this presses the button on the pad's behalf. Enter and Space are left
+## to the Button itself — handling them here too fired it twice per press.
 func _process(_delta: float) -> void:
 	if not visible:
 		return
-	if _is_menu_accept_just_pressed():
+	if InputMap.has_action("menu_accept") and Input.is_action_just_pressed("menu_accept"):
 		var focused := get_viewport().gui_get_focus_owner()
-		if focused is Button:
+		if focused is Button and is_ancestor_of(focused):
 			focused.emit_signal("pressed")
-
-
-func _is_menu_accept_just_pressed() -> bool:
-	return Input.is_action_just_pressed("ui_accept") or _is_action_just_pressed("menu_accept")
-
-
-func _is_action_just_pressed(action_name: StringName) -> bool:
-	return InputMap.has_action(action_name) and Input.is_action_just_pressed(action_name)
 
 
 func _on_level_pressed(index: int) -> void:
