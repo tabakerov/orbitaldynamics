@@ -49,19 +49,18 @@ void vertex() {
 
 void fragment() {
 	vec3 n = normalize(NORMAL);
+	// Keep the relief matte and close to the local wall colour. Bright
+	// highlights and warm gold belong to the collectible stars.
+	vec3 paint = wall_paint(mat3(INV_VIEW_MATRIX) * -VIEW);
+	float strength = mix(0.50, 0.20, clamp(depth_fade, 0.0, 1.0));
 	if (wall_shadow) {
-		vec3 paint = wall_paint(mat3(INV_VIEW_MATRIX) * -VIEW);
 		float contact = smoothstep(0.05, 0.95, dot(n, VIEW));
-		ALBEDO = paint * (1.0 - 0.64 * contact);
+		ALBEDO = paint * (1.0 - 0.7 * strength * contact);
 	} else {
 		vec3 key = normalize(vec3(-0.58, 0.74, 0.40));
 		float diffuse = smoothstep(-0.45, 0.99, dot(n, key));
-		float glint = pow(max(dot(n, normalize(key + VIEW)), 0.0), 19.0);
-		float rim = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);
-		vec3 shade = mix(vec3(0.20, 0.16, 0.30), vec3(1.15, 1.04, 0.96), diffuse);
-		vec3 enamel = COLOR.rgb * shade + vec3(1.0, 0.86, 0.69) * glint * 0.32;
-		enamel += vec3(0.055, 0.065, 0.15) * rim;
-		ALBEDO = mix(enamel, vec3(0.023, 0.034, 0.099), 0.09 + 0.52 * depth_fade);
+		vec3 matte = COLOR.rgb * mix(0.21, 1.0, diffuse);
+		ALBEDO = mix(paint, matte, strength);
 	}
 	if (OUTPUT_IS_SRGB) {
 		ALBEDO = pow(ALBEDO, vec3(1.0 / 2.2));

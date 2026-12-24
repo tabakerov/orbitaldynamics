@@ -112,13 +112,17 @@ func _test_distant_star_coverage(rig: CameraRig, viewport: SubViewport) -> void:
 		# The top 15% looks above the horizon in the chase camera.
 		for start in [0.0, 0.42, 0.85]:
 			var lit := 0
+			var peak_contrast := 0.0
 			for y in range(int(start * stars.get_height()), int((start + 0.15) * stars.get_height()), 3):
 				for x in range(0, stars.get_width(), 3):
-					if stars.get_pixel(x, y).get_luminance() > wall.get_pixel(x, y).get_luminance() + 0.1:
+					var contrast := stars.get_pixel(x, y).get_luminance() - wall.get_pixel(x, y).get_luminance()
+					peak_contrast = maxf(peak_contrast, contrast)
+					if contrast > 0.1:
 						lit += 1
 			assert(lit > 4, "No stars in %s at height %s" % [camera.name, start])
+			assert(peak_contrast < 0.25, "Decorative stars should not flash as brightly as pickups.")
 	scatter.queue_free()
-	print("  PASS: stars cover both views beyond the level, including above the horizon")
+	print("  PASS: muted stars cover both views beyond the level, including above the horizon")
 
 
 func _test_lensing_and_scatter_are_background_only() -> void:
