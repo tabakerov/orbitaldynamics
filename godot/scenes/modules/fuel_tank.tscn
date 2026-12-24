@@ -23,6 +23,24 @@ top_radius = 0.37
 bottom_radius = 0.37
 height = 0.1
 
+[sub_resource type="SphereMesh" id="tank_dome"]
+radius = 0.36
+height = 0.44
+radial_segments = 24
+rings = 8
+
+[sub_resource type="CylinderMesh" id="tank_valve"]
+top_radius = 0.07
+bottom_radius = 0.1
+height = 0.16
+radial_segments = 10
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="valve_mat"]
+albedo_color = Color(0.14, 0.17, 0.22, 1)
+metallic = 0.75
+roughness = 0.35
+
 [node name="ExternalFuelTank" type="Node3D"]
 script = ExtResource("1")
 
@@ -35,6 +53,21 @@ mesh = SubResource("tank_body")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
 material_override = SubResource("band_mat")
 mesh = SubResource("tank_band")
+
+[node name="BandLow" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.04, 0)
+material_override = SubResource("band_mat")
+mesh = SubResource("tank_band")
+
+[node name="Dome" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.7, 0)
+material_override = SubResource("tank_mat")
+mesh = SubResource("tank_dome")
+
+[node name="Valve" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.97, 0)
+material_override = SubResource("valve_mat")
+mesh = SubResource("tank_valve")
 
 [node name="ActiveLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)

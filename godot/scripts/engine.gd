@@ -22,11 +22,14 @@ var throttle: float = 0.0
 ## the other side of the mount while the engine runs in reverse.
 var _nozzle_visuals: Array = []
 var _visuals_reversed: bool = false
+var _exhaust_rest_position := Vector3.ZERO
 
 
 func _ready() -> void:
 	if _active_light:
 		_active_light.visible = false
+	if _exhaust:
+		_exhaust_rest_position = _exhaust.position
 	for node: Node3D in [_exhaust, _active_light, _particles]:
 		if node:
 			_nozzle_visuals.append([node, node.transform])
@@ -36,11 +39,17 @@ func _process(_delta: float) -> void:
 	if not _exhaust:
 		return
 	_sync_nozzle_direction()
-	var has_fuel := _has_effective_fuel_supply()
-	var thrusting: bool = active and intensity > 0.0 and has_fuel
+	var ratio := get_thrust_ratio()
+	var thrusting := ratio > 0.0
 	_exhaust.visible = thrusting
 	_active_light.visible = active
+	_active_light.light_energy = lerpf(0.12, 0.8, ratio)
 	_particles.emitting = thrusting
+	# Keep the flame attached to the nozzle while its length follows actual thrust.
+	var length_ratio := lerpf(0.2, 1.0, ratio)
+	_exhaust.scale.y = length_ratio
+	var direction := -1.0 if reversed else 1.0
+	_exhaust.position.z = direction * (_exhaust_rest_position.z - 0.825 * (1.0 - length_ratio))
 
 
 func get_mass() -> float:

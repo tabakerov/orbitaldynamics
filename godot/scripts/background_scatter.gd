@@ -33,6 +33,7 @@ func _ready() -> void:
 		_rebuild_preview_if_needed(true)
 		return
 	_rebuild_scatter(false)
+	set_process(false)
 
 
 func _exit_tree() -> void:

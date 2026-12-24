@@ -13,14 +13,24 @@
 [ext_resource type="PackedScene" uid="uid://bvg3dm6k6g441" path="res://scenes/levels/level_survival.tscn" id="9_lvlsurv"]
 [ext_resource type="Script" path="res://scripts/background_layer.gd" id="10_bglayer"]
 
+[ext_resource type="Shader" path="res://resources/shaders/deep_space.gdshader" id="11_space"]
+
+[sub_resource type="ShaderMaterial" id="space_material"]
+shader = ExtResource("11_space")
+
 [sub_resource type="Sky" id="sky"]
+sky_material = SubResource("space_material")
 
 [sub_resource type="Environment" id="env"]
 background_mode = 2
 sky = SubResource("sky")
 ambient_light_source = 3
-ambient_light_color = Color(0.3, 0.3, 0.35, 1)
-ambient_light_energy = 0.5
+ambient_light_color = Color(0.48, 0.6, 0.7, 1)
+ambient_light_energy = 0.65
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.45
+glow_bloom = 0.04
 
 [node name="Main" type="Node3D" unique_id=378044890]
 script = ExtResource("1")
@@ -132,4 +142,5 @@ theme_override_constants/separation = 10
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=2146195079]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 50, 0)
+light_color = Color(1, 0.88, 0.74, 1)
 light_energy = 1.5

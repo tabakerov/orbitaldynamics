@@ -91,6 +91,10 @@ func _spawn_hull_visuals(hull: HullData) -> void:
 		var mesh_inst := MeshInstance3D.new()
 		mesh_inst.name = "HullMesh"
 		mesh_inst.mesh = hull.mesh
+		for surface in hull.mesh.get_surface_count():
+			var original := hull.mesh.surface_get_material(surface)
+			if original and hull.surface_materials.has(original.resource_name):
+				mesh_inst.set_surface_override_material(surface, hull.surface_materials[original.resource_name])
 		add_child(mesh_inst)
 	if hull.collision_shape:
 		var col := CollisionShape3D.new()

@@ -56,6 +56,9 @@ func _ready() -> void:
 	env.ambient_light_energy = 0.5
 	var world_env := _game_camera.get_world_3d().environment
 	if world_env:
+		if world_env.sky:
+			env.background_mode = Environment.BG_SKY
+			env.sky = world_env.sky
 		env.ambient_light_color = world_env.ambient_light_color
 		env.ambient_light_energy = world_env.ambient_light_energy
 	_background_camera.environment = env
