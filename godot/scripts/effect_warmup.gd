@@ -15,6 +15,12 @@ const ENGINE_SCENE := preload("res://scenes/engine.tscn")
 const ROCKET_SCENE := preload("res://scenes/rocket.tscn")
 const WEAPON_SCENE := preload("res://scenes/weapon.tscn")
 const BLACK_HOLE_SCENE := preload("res://scenes/black_hole.tscn")
+## Pickups: each brings its own model materials and an additive halo.
+const PICKUP_SCENES: Array[PackedScene] = [
+	preload("res://scenes/fuel_pickup.tscn"),
+	preload("res://scenes/ammo_pickup_laser.tscn"),
+	preload("res://scenes/bonus_star.tscn"),
+]
 
 ## Extra frames the viewport keeps rendering after the last effect is added,
 ## so every system has emitted and been drawn at least once.
@@ -95,6 +101,20 @@ func _build_effects() -> Array[Node3D]:
 	effects.append(_make_particles(
 		Level.build_crash_particle_material(), Level.build_crash_particle_mesh()))
 
+	# Pickup models and halos, the faceted star and the rock material: all
+	# of them first appear mid-flight, when a spawner drops one in view.
+	for scene in PICKUP_SCENES:
+		for node_name: String in ["Visual", "MeshInstance3D", "Glow"]:
+			var part := _detach_optional(scene, node_name)
+			if part:
+				var star := part as MeshInstance3D
+				if star and not star.mesh:
+					star.mesh = BonusStar.build_star_mesh()
+				effects.append(part)
+	var rock := MeshInstance3D.new()
+	rock.mesh = Asteroid.get_rock_mesh(0)
+	effects.append(rock)
+
 	# Horizon and ring particles (the ring runs a custom particle shader)
 	# plus the lensing screen-texture shader.
 	var hole: BlackHole = BLACK_HOLE_SCENE.instantiate()
@@ -111,6 +131,16 @@ func _detach(scene: PackedScene, node_name: String) -> Node3D:
 	var root := scene.instantiate()
 	var node := root.get_node(node_name) as Node3D
 	root.remove_child(node)
+	root.free()
+	return node
+
+
+## Same as _detach, for a node the scene may not have.
+func _detach_optional(scene: PackedScene, node_name: String) -> Node3D:
+	var root := scene.instantiate()
+	var node := root.get_node_or_null(node_name) as Node3D
+	if node:
+		root.remove_child(node)
 	root.free()
 	return node
 

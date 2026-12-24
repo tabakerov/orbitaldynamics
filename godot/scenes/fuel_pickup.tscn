@@ -1,18 +1,64 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/fuel_pickup.gd" id="1"]
+[ext_resource type="Texture2D" path="res://resources/pickup_glow.tres" id="glow"]
 
 [sub_resource type="SphereShape3D" id="SubResource_1"]
 radius = 1.0
 
-[sub_resource type="BoxMesh" id="SubResource_2"]
-size = Vector3(0.8, 0.8, 0.8)
-
-[sub_resource type="StandardMaterial3D" id="SubResource_3"]
-albedo_color = Color(0.2, 0.8, 0.2, 1)
+[sub_resource type="StandardMaterial3D" id="drum_mat"]
+albedo_color = Color(0.16, 0.66, 0.32, 1)
+metallic = 0.35
+roughness = 0.4
 emission_enabled = true
-emission = Color(0.1, 0.5, 0.1, 1)
-emission_energy_multiplier = 1.5
+emission = Color(0.08, 0.6, 0.22, 1)
+emission_energy_multiplier = 1.1
+
+[sub_resource type="StandardMaterial3D" id="hoop_mat"]
+albedo_color = Color(0.1, 0.14, 0.16, 1)
+metallic = 0.7
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="cap_mat"]
+albedo_color = Color(0.8, 1, 0.85, 1)
+emission_enabled = true
+emission = Color(0.55, 1, 0.65, 1)
+emission_energy_multiplier = 2.4
+
+[sub_resource type="CylinderMesh" id="drum_mesh"]
+top_radius = 0.4
+bottom_radius = 0.4
+height = 0.92
+radial_segments = 20
+rings = 1
+
+[sub_resource type="CylinderMesh" id="hoop_mesh"]
+top_radius = 0.44
+bottom_radius = 0.44
+height = 0.09
+radial_segments = 20
+rings = 1
+
+[sub_resource type="CylinderMesh" id="cap_mesh"]
+top_radius = 0.13
+bottom_radius = 0.2
+height = 0.14
+radial_segments = 12
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="glow_mat"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.25, 1, 0.45, 1)
+albedo_texture = ExtResource("glow")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="glow_mesh"]
+material = SubResource("glow_mat")
+size = Vector2(3.2, 3.2)
 
 [node name="FuelPickup" type="Area3D"]
 monitoring = true
@@ -24,6 +70,30 @@ attracts_others = true
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 shape = SubResource("SubResource_1")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
-mesh = SubResource("SubResource_2")
-material_override = SubResource("SubResource_3")
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Tilt" type="Node3D" parent="Visual"]
+rotation = Vector3(1.5707964, 0, 0)
+
+[node name="Drum" type="MeshInstance3D" parent="Visual/Tilt"]
+material_override = SubResource("drum_mat")
+mesh = SubResource("drum_mesh")
+
+[node name="HoopA" type="MeshInstance3D" parent="Visual/Tilt"]
+position = Vector3(0, 0.27, 0)
+material_override = SubResource("hoop_mat")
+mesh = SubResource("hoop_mesh")
+
+[node name="HoopB" type="MeshInstance3D" parent="Visual/Tilt"]
+position = Vector3(0, -0.27, 0)
+material_override = SubResource("hoop_mat")
+mesh = SubResource("hoop_mesh")
+
+[node name="Cap" type="MeshInstance3D" parent="Visual/Tilt"]
+position = Vector3(0, 0.53, 0)
+material_override = SubResource("cap_mat")
+mesh = SubResource("cap_mesh")
+
+[node name="Glow" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("glow_mesh")

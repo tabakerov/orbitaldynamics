@@ -25,6 +25,25 @@ emission_enabled = true
 emission = Color(0.8, 0.35, 1, 1)
 emission_energy_multiplier = 1.2
 
+[sub_resource type="StandardMaterial3D" id="hull_mat"]
+albedo_color = Color(0.3, 0.33, 0.42, 1)
+metallic = 0.65
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="core_mat"]
+albedo_color = Color(0.95, 0.75, 1, 1)
+emission_enabled = true
+emission = Color(0.85, 0.45, 1, 1)
+emission_energy_multiplier = 2.2
+
+[sub_resource type="StandardMaterial3D" id="panel_mat"]
+albedo_color = Color(0.07, 0.12, 0.3, 1)
+metallic = 0.5
+roughness = 0.2
+emission_enabled = true
+emission = Color(0.08, 0.2, 0.6, 1)
+emission_energy_multiplier = 0.7
+
 [sub_resource type="CylinderMesh" id="beacon_mesh"]
 top_radius = 0.18
 bottom_radius = 0.18
@@ -34,10 +53,38 @@ height = 1.0
 top_radius = 3.5
 bottom_radius = 3.5
 height = 0.15
+radial_segments = 48
+rings = 1
 
 [sub_resource type="TorusMesh" id="ring_mesh"]
 inner_radius = 3.2
 outer_radius = 3.5
+
+[sub_resource type="CylinderMesh" id="hub_mesh"]
+top_radius = 1.05
+bottom_radius = 1.3
+height = 0.6
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="core_mesh"]
+top_radius = 0.55
+bottom_radius = 0.55
+height = 0.1
+radial_segments = 24
+rings = 1
+
+[sub_resource type="TorusMesh" id="outer_ring_mesh"]
+inner_radius = 4.45
+outer_radius = 4.6
+rings = 64
+ring_segments = 8
+
+[sub_resource type="BoxMesh" id="spoke_mesh"]
+size = Vector3(0.22, 0.16, 3.3)
+
+[sub_resource type="BoxMesh" id="panel_mesh"]
+size = Vector3(1.9, 0.06, 0.95)
 
 [node name="Station" type="Area3D"]
 script = ExtResource("1")
@@ -46,37 +93,98 @@ script = ExtResource("1")
 shape = SubResource("dock_sphere")
 
 [node name="Pad" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+position = Vector3(0, -0.5, 0)
 material_override = SubResource("pad_mat")
 mesh = SubResource("pad_mesh")
 
 [node name="Ring" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0)
+position = Vector3(0, -0.3, 0)
 material_override = SubResource("ring_mat")
 mesh = SubResource("ring_mesh")
 
+[node name="Hub" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.62, 0)
+material_override = SubResource("hull_mat")
+mesh = SubResource("hub_mesh")
+
+[node name="Core" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.28, 0)
+material_override = SubResource("core_mat")
+mesh = SubResource("core_mesh")
+
+[node name="Rotor" type="Node3D" parent="."]
+position = Vector3(0, -0.3, 0)
+
+[node name="OuterRing" type="MeshInstance3D" parent="Rotor"]
+material_override = SubResource("hull_mat")
+mesh = SubResource("outer_ring_mesh")
+
+[node name="SpokeN" type="MeshInstance3D" parent="Rotor"]
+position = Vector3(0, 0, -2.85)
+material_override = SubResource("hull_mat")
+mesh = SubResource("spoke_mesh")
+
+[node name="SpokeS" type="MeshInstance3D" parent="Rotor"]
+position = Vector3(0, 0, 2.85)
+material_override = SubResource("hull_mat")
+mesh = SubResource("spoke_mesh")
+
+[node name="SpokeE" type="MeshInstance3D" parent="Rotor"]
+position = Vector3(2.85, 0, 0)
+rotation = Vector3(0, 1.5707964, 0)
+material_override = SubResource("hull_mat")
+mesh = SubResource("spoke_mesh")
+
+[node name="SpokeW" type="MeshInstance3D" parent="Rotor"]
+position = Vector3(-2.85, 0, 0)
+rotation = Vector3(0, 1.5707964, 0)
+material_override = SubResource("hull_mat")
+mesh = SubResource("spoke_mesh")
+
+[node name="PanelN" type="MeshInstance3D" parent="Rotor"]
+position = Vector3(0, 0, -5.07)
+material_override = SubResource("panel_mat")
+mesh = SubResource("panel_mesh")
+
+[node name="PanelS" type="MeshInstance3D" parent="Rotor"]
+position = Vector3(0, 0, 5.07)
+material_override = SubResource("panel_mat")
+mesh = SubResource("panel_mesh")
+
+[node name="PanelE" type="MeshInstance3D" parent="Rotor"]
+position = Vector3(5.07, 0, 0)
+rotation = Vector3(0, 1.5707964, 0)
+material_override = SubResource("panel_mat")
+mesh = SubResource("panel_mesh")
+
+[node name="PanelW" type="MeshInstance3D" parent="Rotor"]
+position = Vector3(-5.07, 0, 0)
+rotation = Vector3(0, 1.5707964, 0)
+material_override = SubResource("panel_mat")
+mesh = SubResource("panel_mesh")
+
 [node name="BeaconNE" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0.0, -2.4)
+position = Vector3(2.4, 0, -2.4)
 material_override = SubResource("beacon_mat")
 mesh = SubResource("beacon_mesh")
 
 [node name="BeaconNW" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0.0, -2.4)
+position = Vector3(-2.4, 0, -2.4)
 material_override = SubResource("beacon_mat")
 mesh = SubResource("beacon_mesh")
 
 [node name="BeaconSE" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0.0, 2.4)
+position = Vector3(2.4, 0, 2.4)
 material_override = SubResource("beacon_mat")
 mesh = SubResource("beacon_mesh")
 
 [node name="BeaconSW" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0.0, 2.4)
+position = Vector3(-2.4, 0, 2.4)
 material_override = SubResource("beacon_mat")
 mesh = SubResource("beacon_mesh")
 
 [node name="StationLight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+position = Vector3(0, 1, 0)
 light_color = Color(0.85, 0.4, 1, 1)
 light_energy = 0.6
 omni_range = 14.0
