@@ -33,7 +33,8 @@ func _test_main_splits_render_layers() -> void:
 		"The background camera should render only the background layer.",
 	)
 
-	var game_camera := (main.get_node("CameraRig") as CameraRig).get_camera()
+	var rig := main.get_node("CameraRig") as CameraRig
+	var game_camera := rig.get_camera()
 	assert(
 		game_camera.cull_mask & BackgroundLayer.RENDER_LAYER_MASK == 0,
 		"The gameplay camera should not render the background layer.",
@@ -44,6 +45,18 @@ func _test_main_splits_render_layers() -> void:
 		"BackgroundLayer should create the fullscreen composite quad.",
 	)
 	print("  PASS: main scene splits background and gameplay rendering")
+
+	# The survival planet starts 220 units off centre. Even at the outer
+	# spawn/despawn distances it should stay in view when facing it.
+	assert(game_camera.far > 2600.0)
+	rig.toggle_camera()
+	await get_tree().process_frame
+	var chase := rig.get_camera()
+	for distance in [220.0, 2600.0, 5000.0]:
+		assert(chase.is_position_in_frustum(Vector3.FORWARD * distance))
+	assert(background_camera.global_transform.is_equal_approx(chase.global_transform))
+	assert(background_camera.far == chase.far)
+	print("  PASS: distant planets fit in the chase view and both passes switch together")
 
 	get_tree().paused = false
 	main.queue_free()
