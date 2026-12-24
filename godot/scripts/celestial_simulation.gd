@@ -87,6 +87,34 @@ func get_gravity_at(pos: Vector3) -> Vector3:
 	return total
 
 
+## Carries a free-falling point through `substeps` symplectic-Euler steps of
+## this field plus a constant `extra_accel`, in the game plane, and returns
+## [position, velocity].
+##
+## It is get_gravity_at() unrolled into the integration loop, term for term,
+## so the trajectory is bit-identical to calling that once per substep. It
+## exists for the cost alone: every FloatingObject takes dozens of substeps a
+## tick, and paying a script call for each of them was most of the frame.
+func integrate_free_fall(
+	pos: Vector3, vel: Vector3, extra_accel: Vector3, delta: float, substeps: int
+) -> Array[Vector3]:
+	var sub_delta := delta / substeps
+	for _substep in substeps:
+		var total := Vector3.ZERO
+		for i in _count:
+			var offset := _positions[i] - pos
+			var raw_dist := offset.length()
+			if raw_dist > _max_ranges[i]:
+				continue
+			var dist := clampf(raw_dist, _min_ranges[i], _max_ranges[i])
+			var strength := _gravity_strengths[i] * _masses[i] / pow(dist, _falloff_exponents[i])
+			total += offset.normalized() * strength
+		vel += (extra_accel + total) * sub_delta
+		vel.y = 0.0
+		pos += vel * sub_delta
+	return [pos, vel]
+
+
 func get_body_position(index: int) -> Vector3:
 	return _positions[index]
 

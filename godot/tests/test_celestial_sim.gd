@@ -1,6 +1,7 @@
 extends SceneTree
 
 const SimScript = preload("res://scripts/celestial_simulation.gd")
+var _simulations: Array[Node] = []
 
 
 func _init() -> void:
@@ -12,12 +13,17 @@ func _init() -> void:
 	_test_two_body_orbit_bounded()
 	_test_plane_constraint()
 	_test_set_body_mass_scales_gravity()
+	_test_free_fall_integration_matches_step_by_step_gravity()
+	for simulation in _simulations:
+		simulation.free()
+	_simulations.clear()
 	print("All celestial simulation tests passed!")
 	quit()
 
 
 func _make_sim() -> Node:
 	var sim = SimScript.new()
+	_simulations.append(sim)
 	sim.gravitational_constant = 1.0
 	return sim
 
@@ -178,3 +184,41 @@ func _test_set_body_mass_scales_gravity() -> void:
 		"Out-of-range index should be ignored.",
 	)
 	print("  PASS: set_body_mass scales gravity")
+
+
+## integrate_free_fall() repeats get_gravity_at()'s arithmetic inside its own
+## loop to save the call. The two must never drift apart: same field, same
+## trajectory, to the last bit.
+func _test_free_fall_integration_matches_step_by_step_gravity() -> void:
+	var sim = _make_sim()
+	sim.initialize(
+		[_make_body(2500.0, 1.0, 2.0, 1000.0, 2.0), _make_body(60.0, 1.5, 1.5, 120.0, 1.0)],
+		PackedVector3Array([Vector3.ZERO, Vector3(40, 0, 10)]),
+		PackedVector3Array([Vector3.ZERO, Vector3.ZERO]),
+	)
+	var extra := Vector3(0.3, 0.0, -0.2)
+	var delta := 1.0 / 60.0
+	var substeps := 32
+
+	var pos := Vector3(25, 0, -8)
+	var vel := Vector3(-2, 0, 9)
+	var expected_pos := pos
+	var expected_vel := vel
+	for tick in 120:
+		var sub_delta := delta / substeps
+		for i in substeps:
+			var accel: Vector3 = extra + sim.get_gravity_at(expected_pos)
+			expected_vel += accel * sub_delta
+			expected_vel.y = 0.0
+			expected_pos += expected_vel * sub_delta
+		var state: Array[Vector3] = sim.integrate_free_fall(pos, vel, extra, delta, substeps)
+		pos = state[0]
+		vel = state[1]
+
+	assert(
+		pos == expected_pos and vel == expected_vel,
+		"Batched free fall should match step-by-step gravity exactly. Got %s / %s, expected %s / %s"
+			% [pos, vel, expected_pos, expected_vel],
+	)
+	assert(pos.distance_to(Vector3(25, 0, -8)) > 1.0, "The point should actually have moved.")
+	print("  PASS: free-fall integration matches step-by-step gravity")

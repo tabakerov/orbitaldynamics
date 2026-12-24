@@ -66,6 +66,7 @@ const GRAVITY_SUBSTEPS: int = 32
 
 
 func tick(delta: float) -> void:
+	var next_position := global_position
 	if gravity_affected and (CelestialSim.active or FloatingGravity.has_sources()):
 		# FloatingGravity is O(number of attracting objects) per call, so
 		# evaluating it once per tick (rather than once per substep) keeps
@@ -73,19 +74,22 @@ func tick(delta: float) -> void:
 		# grows. It's a gentle, short-range force between slow-moving debris,
 		# not a near-escape-velocity trajectory — it doesn't need the same
 		# substep precision CelestialSim's black hole launches do.
-		var local_accel := FloatingGravity.get_gravity_at(global_position, self)
-		var sub_delta := delta / GRAVITY_SUBSTEPS
-		for i in GRAVITY_SUBSTEPS:
-			var accel := local_accel
-			if CelestialSim.active:
-				accel += CelestialSim.get_gravity_at(global_position)
-			velocity += accel * sub_delta
-			velocity.y = 0.0
-			global_position += velocity * sub_delta
+		var local_accel := FloatingGravity.get_gravity_at(next_position, self)
+		# The substeps run inside CelestialSim in one call, and the node's
+		# position is written back once at the end: a script call and a
+		# transform update per substep, for every object, was the whole cost
+		# of this function. With no celestial bodies the same loop simply
+		# integrates the local pull alone.
+		var state := CelestialSim.integrate_free_fall(
+			next_position, velocity, local_accel, delta, GRAVITY_SUBSTEPS
+		)
+		next_position = state[0]
+		velocity = state[1]
 	else:
-		global_position += velocity * delta
-	global_position.y = 0.0
-	if despawn_distance > 0.0 and global_position.distance_to(despawn_center) > despawn_distance:
+		next_position += velocity * delta
+	next_position.y = 0.0
+	global_position = next_position
+	if despawn_distance > 0.0 and next_position.distance_to(despawn_center) > despawn_distance:
 		queue_free()
 
 

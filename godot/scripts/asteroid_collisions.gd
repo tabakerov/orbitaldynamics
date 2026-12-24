@@ -59,10 +59,11 @@ func _physics_process(_delta: float) -> void:
 func _resolve_pair(a: Asteroid, b: Asteroid) -> Asteroid:
 	var offset := b.global_position - a.global_position
 	offset.y = 0.0
-	var dist := offset.length()
+	var dist_squared := offset.length_squared()
 	var min_dist := a.collision_radius + b.collision_radius
-	if dist >= min_dist:
+	if dist_squared >= min_dist * min_dist:
 		return null
+	var dist := sqrt(dist_squared)
 
 	var normal := offset / dist if dist > 0.0001 else Vector3.RIGHT
 	var total_mass := a.mass + b.mass
