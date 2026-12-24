@@ -8,6 +8,7 @@ const FuelPickupScene = preload("res://scenes/fuel_pickup.tscn")
 const LaserAmmoScene = preload("res://scenes/ammo_pickup_laser.tscn")
 const RocketAmmoScene = preload("res://scenes/ammo_pickup_rocket.tscn")
 const BonusStarScene = preload("res://scenes/bonus_star.tscn")
+const CameraRigScene = preload("res://scenes/camera_rig.tscn")
 const AsteroidScene = preload("res://scenes/asteroid.tscn")
 const StationScene = preload("res://scenes/station.tscn")
 const HudScript = preload("res://scripts/hud.gd")
@@ -23,6 +24,7 @@ func _ready() -> void:
 	_test_asteroids_take_different_shapes()
 	_test_pickup_models_fit_their_collision_and_keep_the_halo_apart()
 	_test_pickups_turn()
+	_test_bonus_star_faces_camera_while_spinning()
 	_test_legend_still_builds_an_icon_for_every_pickup()
 	_test_station_rotor_turns_and_beacons_breathe()
 	print("All visual asset tests passed!")
@@ -150,6 +152,37 @@ func _test_pickups_turn() -> void:
 		pickup.free()
 	FloatingGravity.clear()
 	print("  PASS: pickups turn")
+
+
+func _test_bonus_star_faces_camera_while_spinning() -> void:
+	var rig := CameraRigScene.instantiate() as CameraRig
+	add_child(rig)
+	var star := BonusStarScene.instantiate() as BonusStar
+	star.position = Vector3(7, 0, -12)
+	add_child(star)
+	var visual := star.get_node("MeshInstance3D") as MeshInstance3D
+	var original := star.global_transform
+	var overhead := rig.get_camera()
+	assert(visual.global_basis.y.is_equal_approx(overhead.global_basis.z))
+	var phase := overhead.global_basis.inverse() * visual.global_basis.x
+
+	rig.toggle_camera()
+	rig.rotation.y = 0.7
+	star._process(0.0)
+	var chase := rig.get_camera()
+	assert(visual.global_basis.y.is_equal_approx(chase.global_basis.z))
+	assert((chase.global_basis.inverse() * visual.global_basis.x).is_equal_approx(phase),
+			"Switching cameras must preserve the star's on-screen angle.")
+
+	var before := visual.global_basis.x
+	star._process(0.5)
+	var expected := before.rotated(chase.global_basis.z, deg_to_rad(star.spin_speed * 0.5))
+	assert(visual.global_basis.x.is_equal_approx(expected))
+	assert(visual.global_basis.y.is_equal_approx(chase.global_basis.z))
+	assert(star.global_transform.is_equal_approx(original))
+	star.free()
+	rig.free()
+	print("  PASS: bonus star spins face-on through a camera switch and turn")
 
 
 func _test_legend_still_builds_an_icon_for_every_pickup() -> void:
