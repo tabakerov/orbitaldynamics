@@ -92,6 +92,10 @@ func _on_quit_requested() -> void:
 
 
 func _load_level(index: int) -> void:
+	if levels.is_empty():
+		push_warning("No levels configured.")
+		_show_menu()
+		return
 	if _loading:
 		return
 	_cancel_intro_sequence()
@@ -112,7 +116,9 @@ func _load_level(index: int) -> void:
 	_current_level = scene_instance as Level
 	if not _current_level:
 		push_error("Failed to load level %d" % index)
+		scene_instance.free()
 		_loading = false
+		_show_menu()
 		return
 	# Main is PROCESS_MODE_ALWAYS so menus keep reading input while the tree
 	# is paused; the level must not inherit that or pause won't freeze it.

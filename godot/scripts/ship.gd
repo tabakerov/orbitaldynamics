@@ -22,6 +22,9 @@ const ENGINE_CONTROLS: Dictionary = {
 
 signal fuel_changed(current: float, maximum: float)
 signal crashed(crash_position: Vector3)
+## A module was swapped at a station. Whatever shows what the ship carries —
+## the ammo readout, say — has to look again: the module it was reading is gone.
+signal loadout_changed
 
 var fuel: float
 var max_fuel: float
@@ -66,6 +69,7 @@ func apply_loadout_change(binding: int, new_profile: ModuleProfile) -> void:
 			MountSlot.Binding.RIGHT: loadout.right_module = new_profile
 
 	_recalculate_mass_properties()
+	loadout_changed.emit()
 
 
 func _build_from_loadout() -> void:

@@ -127,3 +127,12 @@ func _make_particles(material: ParticleProcessMaterial, mesh: Mesh) -> GPUPartic
 	particles.process_material = material
 	particles.draw_pass_1 = mesh
 	return particles
+
+
+func _exit_tree() -> void:
+	# Pending effects have no parent yet, so freeing the warmup node alone
+	# cannot release them when a scene closes during the first few frames.
+	for effect in _pending:
+		if is_instance_valid(effect):
+			effect.free()
+	_pending.clear()

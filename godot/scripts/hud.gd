@@ -846,6 +846,8 @@ var _score_label: Label
 var _cheat_label: Label
 var _camera_hint: Label
 var _ammo_label: Label
+var _score_tracker: ScoreTracker
+var _ammo_weapons: Array[WeaponModule] = []
 
 @onready var _fuel_bar: ProgressBar = %FuelBar
 @onready var _fuel_label: Label = %FuelLabel
@@ -1043,9 +1045,15 @@ func setup(ship: Ship, camera: Camera3D = null, target: Target = null, level: Le
 	_camera = camera
 	_target = target
 	_level = level
+	if is_instance_valid(_ship):
+		if _ship.fuel_changed.is_connected(_on_fuel_changed):
+			_ship.fuel_changed.disconnect(_on_fuel_changed)
+		if _ship.loadout_changed.is_connected(_on_loadout_changed):
+			_ship.loadout_changed.disconnect(_on_loadout_changed)
 	_ship = ship
 	hide_stranded_prompt()
 	ship.fuel_changed.connect(_on_fuel_changed)
+	ship.loadout_changed.connect(_on_loadout_changed)
 	_on_fuel_changed(ship.fuel, ship.max_fuel)
 	if _minimap:
 		_minimap.setup(_level, ship)
@@ -1064,6 +1072,9 @@ func set_camera(camera: Camera3D) -> void:
 func _setup_score(tracker: ScoreTracker) -> void:
 	if not _score_label:
 		return
+	if is_instance_valid(_score_tracker) and _score_tracker.score_changed.is_connected(_on_score_changed):
+		_score_tracker.score_changed.disconnect(_on_score_changed)
+	_score_tracker = tracker
 	_score_label.visible = tracker != null
 	if tracker:
 		_on_score_changed(tracker.get_score())
@@ -1077,11 +1088,23 @@ func _on_score_changed(score: int) -> void:
 func _setup_ammo(ship: Ship) -> void:
 	if not _ammo_label:
 		return
+	for weapon in _ammo_weapons:
+		if is_instance_valid(weapon) and weapon.ammo_changed.is_connected(_on_ammo_changed):
+			weapon.ammo_changed.disconnect(_on_ammo_changed)
 	var weapons := ship.get_weapon_modules()
+	_ammo_weapons = weapons
 	_ammo_label.visible = not weapons.is_empty()
 	for weapon in weapons:
 		weapon.ammo_changed.connect(_on_ammo_changed)
 		_on_ammo_changed(weapon.current_type, weapon.laser_charges, weapon.rocket_charges)
+
+
+## A station swap can add a gun or take one away. Without this the readout
+## kept the counts of a gun that no longer exists, or never appeared for a
+## new one.
+func _on_loadout_changed() -> void:
+	if is_instance_valid(_ship):
+		_setup_ammo(_ship)
 
 
 func _on_ammo_changed(current_type: int, laser_charges: int, rocket_charges: int) -> void:

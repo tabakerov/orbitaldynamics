@@ -7,11 +7,13 @@ const ShipScene = preload("res://scenes/ship.tscn")
 const TargetScene = preload("res://scenes/target.tscn")
 const HudScene = preload("res://scenes/hud.tscn")
 const DefaultLoadout = preload("res://resources/loadouts/default.tres")
+const RocketWeapon = preload("res://resources/weapons/weapon_rockets.tres")
 
 
 func _ready() -> void:
 	_test_range_is_written_in_metres_then_kilometres()
 	_test_indicator_reads_the_range_from_the_ship()
+	_test_ammo_readout_follows_a_station_swap()
 	print("All HUD tests passed!")
 	get_tree().quit()
 
@@ -65,6 +67,39 @@ func _test_indicator_reads_the_range_from_the_ship() -> void:
 	hud.queue_free()
 	camera.queue_free()
 	target.queue_free()
+	ship.queue_free()
+
+
+## The ammo readout belongs to whatever gun the ship carries right now, and a
+## station can change that mid-level.
+func _test_ammo_readout_follows_a_station_swap() -> void:
+	var ship := ShipScene.instantiate() as Ship
+	ship.loadout = DefaultLoadout
+	add_child(ship)
+	var hud = _spawn_hud()
+	hud.setup(ship)
+	var ammo: Label = hud.get_node("AmmoLabel")
+	assert(not ammo.visible, "A ship without a gun should show no ammo readout.")
+
+	ship.apply_loadout_change(MountSlot.Binding.FRONT, RocketWeapon)
+	var weapon := ship.get_weapon_modules()[0]
+	assert(ammo.visible, "Fitting a gun at a station should bring the ammo readout up.")
+	assert(
+		ammo.text.contains(str(weapon.rocket_charges)),
+		"The readout should show the new gun's rockets, got '%s'." % ammo.text,
+	)
+
+	weapon.add_ammo(WeaponProfile.AmmoType.ROCKET, 7)
+	assert(
+		ammo.text.contains(str(weapon.rocket_charges)),
+		"The readout should keep following the new gun, got '%s'." % ammo.text,
+	)
+
+	ship.apply_loadout_change(MountSlot.Binding.FRONT, null)
+	assert(not ammo.visible, "Taking the gun off should take the readout away.")
+	print("  PASS: ammo readout follows a station swap")
+
+	hud.queue_free()
 	ship.queue_free()
 
 
